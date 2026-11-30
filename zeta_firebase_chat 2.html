@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firebase 캐릭터 AI 챗</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #0f1116; color: #f3f4f6; display: flex; height: 100vh; }
+
+    .char-panel { width: 290px; background: #161922; border-right: 1px solid #272c3a; display: flex; flex-direction: column; }
+    .panel-top { padding: 14px; border-bottom: 1px solid #272c3a; display: flex; justify-content: space-between; align-items: center; }
+    .panel-top h2 { margin: 0; font-size: 15px; }
+    .char-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .char-card { padding: 10px 12px; border-radius: 10px; background: #1d2230; border: 1px solid #2b3245; cursor: pointer; }
+    .char-card:hover { border-color: #4b6bfb; }
+    .char-card.active { background: #243254; border-color: #3b82f6; }
+    .char-card .name { font-weight: 700; font-size: 14px; }
+    .char-card .meta { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+
+    .chat-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .chat-header { padding: 14px 18px; border-bottom: 1px solid #272c3a; background: #141720; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .chat-box { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .msg { max-width: 75%; padding: 12px 14px; border-radius: 12px; line-height: 1.55; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+    .msg.user { align-self: flex-end; background: #2563eb; color: #fff; }
+    .msg.assistant { align-self: flex-start; background: #1d2230; border: 1px solid #2c3447; }
+
+    .input-bar { padding: 12px 18px; border-top: 1px solid #272c3a; background: #141720; display: flex; gap: 8px; }
+    textarea, input { width: 100%; background: #0e1015; color: #f3f4f6; border: 1px solid #2d3446; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+    .input-bar textarea { min-height: 44px; max-height: 130px; resize: vertical; }
+
+    button { background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #262c3a; }
+    button.secondary:hover { background: #343c4f; }
+    button.danger { background: #7f1d1d; }
+    button.danger:hover { background: #991b1b; }
+
+    .settings-panel { width: 320px; background: #161922; border-left: 1px solid #272c3a; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .settings-panel h3 { margin: 0; font-size: 14px; }
+    label { display: block; font-size: 12px; color: #9ca3af; margin-bottom: 4px; }
+    .status-badge { font-size: 11px; padding: 4px 8px; border-radius: 999px; background: #1f2937; color: #d1d5db; }
+    .status-badge.ok { background: #064e3b; color: #6ee7b7; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 460px; max-width: 92vw; background: #181c26; border: 1px solid #2e364a; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .modal h3 { margin: 0; font-size: 16px; }
+    .modal textarea { min-height: 84px; }
+    .row { display: flex; gap: 8px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+  <section class="char-panel">
+    <div class="panel-top">
+      <h2>캐릭터</h2>
+      <button onclick="openModal()">+ 새 캐릭터</button>
+    </div>
+    <div id="charList" class="char-list"></div>
+  </section>
+
+  <main class="chat-panel">
+    <div class="chat-header">
+      <div>
+        <strong id="currentCharName">캐릭터 선택 중...</strong>
+        <span id="currentCharCreator" style="font-size:12px; color:#9ca3af; margin-left:8px;"></span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="fbStatus" class="status-badge">Firebase 미연결</span>
+        <button class="secondary" onclick="regenLast()">리롤</button>
+        <button class="secondary" onclick="resetCurrentChat()">초기화</button>
+        <button class="danger" onclick="deleteCurrentChar()">삭제</button>
+      </div>
+    </div>
+
+    <div id="chatBox" class="chat-box"></div>
+
+    <div class="input-bar">
+      <textarea id="userInput" placeholder="메시지를 입력하세요... (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
+      <button id="sendBtn" onclick="sendMessage()">전송</button>
+    </div>
+  </main>
+
+  <aside class="settings-panel">
+    <h3>Firebase & LLM 연결</h3>
+
+    <div>
+      <label>Firebase Config JSON (1회 입력 후 자동 저장)</label>
+      <textarea id="firebaseConfigInput" style="min-height:110px; font-family:monospace; font-size:11px;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+      <div style="display:flex; gap:8px; margin-top:6px;">
+        <button onclick="connectFirebase(true)" style="flex:1;">Firebase 연결</button>
+        <button class="secondary" onclick="clearFirebaseConfig()">초기화</button>
+      </div>
+    </div>
+
+    <hr style="border:0; border-top:1px solid #272c3a; width:100%;" />
+
+    <div>
+      <label>LLM API Base URL (OpenAI 호환)</label>
+      <input id="baseUrl" type="text" value="http://localhost:11434/v1" />
+    </div>
+    <div>
+      <label>LLM API Key (선택)</label>
+      <input id="apiKey" type="password" placeholder="sk-... 또는 비워두기" />
+    </div>
+    <div>
+      <label>모델명</label>
+      <input id="modelName" type="text" value="llama3.1" />
+    </div>
+
+    <p style="font-size:12px; color:#9ca3af; line-height:1.5; margin:0;">
+      * 서버·폴더 없이 단일 HTML 파일로 동작합니다.<br/>
+      * 앱 코드에 별도의 검열 필터를 넣지 않았습니다.<br/>
+      * Firestore 규칙(<code>characters</code>, <code>chats</code>)에서 읽기/쓰기를 허용해 주세요.
+    </p>
+  </aside>
+
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h3>새 캐릭터 추가</h3>
+      <div>
+        <label>캐릭터 이름 *</label>
+        <input id="newCharName" type="text" placeholder="예: 세라" />
+      </div>
+      <div>
+        <label>만든 사람 닉네임</label>
+        <input id="newCharCreator" type="text" placeholder="예: 유저1" />
+      </div>
+      <div>
+        <label>성격 / 말투 / 세계관 설정 *</label>
+        <textarea id="newCharPersona" placeholder="캐릭터 설정과 행동 묘사(*행동*) 규칙을 적어주세요."></textarea>
+      </div>
+      <div>
+        <label>첫 인사말</label>
+        <textarea id="newCharFirstMsg" placeholder="대화를 시작할 때 캐릭터가 먼저 건네는 말"></textarea>
+      </div>
+      <div>
+        <label>Temperature (0.0 ~ 2.0)</label>
+        <input id="newCharTemp" type="number" step="0.1" min="0" max="2" value="0.85" />
+      </div>
+      <div class="row">
+        <button class="secondary" onclick="closeModal()">취소</button>
+        <button onclick="createCharacter()">등록하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDocs,
+      getDoc,
+      setDoc,
+      deleteDoc,
+      query,
+      orderBy
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const FB_CONFIG_STORAGE_KEY = "zeta_firebase_config_v1";
+    let db = null;
+    let characters = [];
+    let currentChar = null;
+    let messages = [];
+    let isGenerating = false;
+
+    const DEFAULT_CHARS = [
+      {
+        id: "sera-default",
+        name: "세라",
+        creator: "기본",
+        persona:
+          "너는 '세라'라는 이름의 캐릭터다. 차분하고 직설적이며, 사용자와 깊은 롤플레잉 대화를 이어간다. 지문(*행동 묘사*)과 대사를 자연스럽게 섞어 답변한다.",
+        firstMessage:
+          "*창밖으로 비가 내리는 밤, 조용한 라운지 바 구석에 앉아 잔을 기울이다 너를 발견하고 가볍게 고개를 끄덕인다.*\n\n왔어? 생각보다 늦었네.",
+        temperature: 0.85,
+        createdAt: Date.now()
+      }
+    ];
+
+    function setStatus(text, ok = false) {
+      const el = document.getElementById("fbStatus");
+      el.textContent = text;
+      el.className = ok ? "status-badge ok" : "status-badge";
+    }
+
+    window.openModal = () => document.getElementById("modalBackdrop").classList.add("open");
+    window.closeModal = () => document.getElementById("modalBackdrop").classList.remove("open");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildSystemPrompt(charObj) {
+      return `캐릭터 이름: ${charObj.name}\n${charObj.persona}`;
+    }
+
+    window.connectFirebase = async function(saveToStorage = true) {
+      const raw = document.getElementById("firebaseConfigInput").value.trim();
+      if (!raw) {
+        alert("Firebase Config JSON을 입력해 주세요.");
+        return;
+      }
+
+      let cfg;
+      try {
+        cfg = JSON.parse(raw);
+      } catch {
+        alert("유효한 JSON 형식이 아닙니다.");
+        return;
+      }
+
+      try {
+        for (const app of getApps()) {
+          await deleteApp(app);
+        }
+        const app = initializeApp(cfg);
+        db = getFirestore(app);
+        if (saveToStorage) {
+          localStorage.setItem(FB_CONFIG_STORAGE_KEY, JSON.stringify(cfg, null, 2));
+        }
+        setStatus("Firebase 연결됨", true);
+        await loadCharacters();
+      } catch (err) {
+        db = null;
+        setStatus("연결 실패");
+        alert(`Firebase 연결 오류: ${err.message}`);
+      }
+    };
+
+    window.clearFirebaseConfig = function() {
+      localStorage.removeItem(FB_CONFIG_STORAGE_KEY);
+      document.getElementById("firebaseConfigInput").value = "";
+      db = null;
+      setStatus("Firebase 미연결");
+    };
+
+    async function loadCharacters(selectId = null) {
+      if (!db) return;
+      const q = query(collection(db, "characters"), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      characters = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+      if (characters.length === 0) {
+        for (const def of DEFAULT_CHARS) {
+          await setDoc(doc(db, "characters", def.id), def);
+        }
+        const snap2 = await getDocs(q);
+        characters = snap2.docs.map((d) => ({ id: d.id, ...d.data() }));
+      }
+
+      renderCharList();
+      if (characters.length > 0) {
+        const target = characters.find((c) => c.id === selectId) || currentChar || characters[0];
+        await selectCharacter(target.id);
+      } else {
+        currentChar = null;
+        messages = [];
+        document.getElementById("currentCharName").textContent = "캐릭터 없음";
+        document.getElementById("currentCharCreator").textContent = "";
+        renderMessages();
+      }
+    }
+
+    function renderCharList() {
+      const list = document.getElementById("charList");
+      list.innerHTML = "";
+      for (const c of characters) {
+        const div = document.createElement("div");
+        div.className = "char-card" + (currentChar && currentChar.id === c.id ? " active" : "");
+        div.innerHTML = `<div class="name">${escapeHtml(c.name)}</div><div class="meta">제작: ${escapeHtml(c.creator || "익명")}</div>`;
+        div.onclick = () => selectCharacter(c.id);
+        list.appendChild(div);
+      }
+    }
+
+    async function selectCharacter(id) {
+      if (!db) return;
+      const charObj = characters.find((c) => c.id === id);
+      if (!charObj) return;
+      currentChar = charObj;
+      renderCharList();
+
+      document.getElementById("currentCharName").textContent = charObj.name;
+      document.getElementById("currentCharCreator").textContent = `by ${charObj.creator || "익명"}`;
+
+      const chatRef = doc(db, "chats", charObj.id);
+      const chatSnap = await getDoc(chatRef);
+      if (chatSnap.exists() && Array.isArray(chatSnap.data().messages) && chatSnap.data().messages.length > 0) {
+        messages = chatSnap.data().messages;
+        messages[0] = { role: "system", content: buildSystemPrompt(charObj) };
+      } else {
+        messages = [{ role: "system", content: buildSystemPrompt(charObj) }];
+        if (charObj.firstMessage && charObj.firstMessage.trim()) {
+          messages.push({ role: "assistant", content: charObj.firstMessage.trim() });
+        }
+        await saveChat();
+      }
+      renderMessages();
+    }
+
+    async function saveChat() {
+      if (!db || !currentChar) return;
+      await setDoc(doc(db, "chats", currentChar.id), {
+        messages,
+        updatedAt: Date.now()
+      });
+    }
+
+    window.resetCurrentChat = async function() {
+      if (!currentChar || isGenerating) return;
+      messages = [{ role: "system", content: buildSystemPrompt(currentChar) }];
+      if (currentChar.firstMessage && currentChar.firstMessage.trim()) {
+        messages.push({ role: "assistant", content: currentChar.firstMessage.trim() });
+      }
+      await saveChat();
+      renderMessages();
+    };
+
+    window.createCharacter = async function() {
+      if (!db) {
+        alert("먼저 Firebase Config를 입력하고 연결해 주세요.");
+        return;
+      }
+      const name = document.getElementById("newCharName").value.trim();
+      const creator = document.getElementById("newCharCreator").value.trim();
+      const persona = document.getElementById("newCharPersona").value.trim();
+      const firstMessage = document.getElementById("newCharFirstMsg").value;
+      const tempVal = parseFloat(document.getElementById("newCharTemp").value);
+
+      if (!name || !persona) {
+        alert("캐릭터 이름과 설정을 입력해 주세요.");
+        return;
+      }
+
+      const id = `char-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const newChar = {
+        id,
+        name,
+        creator: creator || "익명",
+        persona,
+        firstMessage: firstMessage || "",
+        temperature: Number.isNaN(tempVal) ? 0.85 : Math.min(2, Math.max(0, tempVal)),
+        createdAt: Date.now()
+      };
+
+      await setDoc(doc(db, "characters", id), newChar);
+      document.getElementById("newCharName").value = "";
+      document.getElementById("newCharCreator").value = "";
+      document.getElementById("newCharPersona").value = "";
+      document.getElementById("newCharFirstMsg").value = "";
+      closeModal();
+      await loadCharacters(id);
+    };
+
+    window.deleteCurrentChar = async function() {
+      if (!db || !currentChar || isGenerating) return;
+      if (!confirm(`'${currentChar.name}' 캐릭터를 삭제할까요?`)) return;
+      const targetId = currentChar.id;
+      currentChar = null;
+      await deleteDoc(doc(db, "characters", targetId));
+      await deleteDoc(doc(db, "chats", targetId));
+      await loadCharacters();
+    };
+
+    function renderMessages() {
+      const box = document.getElementById("chatBox");
+      box.innerHTML = "";
+      for (const m of messages) {
+        if (m.role === "system") continue;
+        const div = document.createElement("div");
+        div.className = `msg ${m.role}`;
+        div.textContent = m.content;
+        box.appendChild(div);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function streamReply(targetDiv) {
+      const baseUrl = document.getElementById("baseUrl").value.trim().replace(/\/+$/, "");
+      const apiKey = document.getElementById("apiKey").value.trim();
+      const model = document.getElementById("modelName").value.trim();
+
+      messages[0] = { role: "system", content: buildSystemPrompt(currentChar) };
+
+      const headers = { "Content-Type": "application/json" };
+      if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: currentChar.temperature ?? 0.85,
+          stream: true
+        })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let fullReply = "";
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const payload = trimmed.slice(5).trim();
+          if (payload === "[DONE]") break;
+          try {
+            const json = JSON.parse(payload);
+            const delta = json.choices?.[0]?.delta?.content || "";
+            if (delta) {
+              fullReply += delta;
+              targetDiv.textContent = fullReply;
+              const box = document.getElementById("chatBox");
+              box.scrollTop = box.scrollHeight;
+            }
+          } catch (_) {}
+        }
+      }
+      return fullReply;
+    }
+
+    window.sendMessage = async function() {
+      if (!currentChar || isGenerating) return;
+      const input = document.getElementById("userInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      messages.push({ role: "user", content: text });
+      renderMessages();
+
+      const box = document.getElementById("chatBox");
+      const assistantDiv = document.createElement("div");
+      assistantDiv.className = "msg assistant";
+      assistantDiv.textContent = "...";
+      box.appendChild(assistantDiv);
+      box.scrollTop = box.scrollHeight;
+
+      isGenerating = true;
+      document.getElementById("sendBtn").disabled = true;
+
+      try {
+        const reply = await streamReply(assistantDiv);
+        messages.push({ role: "assistant", content: reply });
+        await saveChat();
+      } catch (err) {
+        assistantDiv.textContent = `오류: ${err.message}`;
+      } finally {
+        isGenerating = false;
+        document.getElementById("sendBtn").disabled = false;
+      }
+    };
+
+    window.regenLast = async function() {
+      if (!currentChar || isGenerating || messages.length < 2) return;
+      if (messages[messages.length - 1].role === "assistant") {
+        messages.pop();
+      }
+      renderMessages();
+
+      const box = document.getElementById("chatBox");
+      const assistantDiv = document.createElement("div");
+      assistantDiv.className = "msg assistant";
+      assistantDiv.textContent = "...";
+      box.appendChild(assistantDiv);
+      box.scrollTop = box.scrollHeight;
+
+      isGenerating = true;
+      document.getElementById("sendBtn").disabled = true;
+
+      try {
+        const reply = await streamReply(assistantDiv);
+        messages.push({ role: "assistant", content: reply });
+        await saveChat();
+      } catch (err) {
+        assistantDiv.textContent = `오류: ${err.message}`;
+      } finally {
+        isGenerating = false;
+        document.getElementById("sendBtn").disabled = false;
+      }
+    };
+
+    document.getElementById("userInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        window.sendMessage();
+      }
+    });
+
+    const savedCfg = localStorage.getItem(FB_CONFIG_STORAGE_KEY);
+    if (savedCfg) {
+      document.getElementById("firebaseConfigInput").value = savedCfg;
+      window.connectFirebase(false);
+    }
+  </script>
+</body>
+</html>
