@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>프론티어 로비형 캐릭터 AI 챗</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #0d1017; color: #f3f4f6; display: flex; height: 100vh; }
+
+    /* 좌측: 프론티어 로비 (종류/카테고리별 분류) */
+    .lobby-panel { width: 340px; background: #141923; border-right: 1px solid #252d3d; display: flex; flex-direction: column; }
+    .lobby-header { padding: 14px 16px; border-bottom: 1px solid #252d3d; background: #181f2c; }
+    .lobby-top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .lobby-top-row h2 { margin: 0; font-size: 16px; letter-spacing: -0.2px; }
+    .lobby-sub { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+
+    .cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-bottom: 1px solid #252d3d; background: #121720; }
+    .cat-tab { background: #1c2433; color: #cbd5e1; border: 1px solid #2b3549; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .cat-tab:hover { border-color: #4f7cff; color: #fff; }
+    .cat-tab.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+
+    .lobby-scroll { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 16px; }
+    .group-section { display: flex; flex-direction: column; gap: 8px; }
+    .group-title { font-size: 12px; font-weight: 700; color: #93c5fd; display: flex; justify-content: space-between; align-items: center; padding-bottom: 4px; border-bottom: 1px solid #202838; }
+    .group-count { font-size: 10px; background: #1e293b; color: #cbd5e1; padding: 2px 7px; border-radius: 999px; }
+
+    .char-card { padding: 10px 12px; border-radius: 10px; background: #1a2130; border: 1px solid #2a3449; cursor: pointer; transition: 0.15s; }
+    .char-card:hover { border-color: #4b6bfb; transform: translateY(-1px); }
+    .char-card.active { background: #223254; border-color: #3b82f6; }
+    .char-card-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .char-card .name { font-weight: 700; font-size: 14px; }
+    .char-tag { font-size: 10px; padding: 2px 7px; border-radius: 6px; background: #28354d; color: #bfdbfe; font-weight: 600; }
+    .char-card .trait { font-size: 11px; color: #cbd5e1; margin-top: 5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .char-card .meta { font-size: 10px; color: #9ca3af; margin-top: 6px; }
+
+    /* 우측: 채팅 영역 */
+    .chat-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .chat-header { padding: 14px 18px; border-bottom: 1px solid #252d3d; background: #131822; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chat-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chat-box { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .msg { max-width: 75%; padding: 12px 14px; border-radius: 12px; line-height: 1.55; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+    .msg.user { align-self: flex-end; background: #2563eb; color: #fff; }
+    .msg.assistant { align-self: flex-start; background: #1b2232; border: 1px solid #2b354a; }
+
+    .input-bar { padding: 12px 18px; border-top: 1px solid #252d3d; background: #131822; display: flex; gap: 8px; align-items: center; }
+    textarea, input, select { width: 100%; background: #0d1017; color: #f3f4f6; border: 1px solid #2c364b; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+    .input-bar textarea { min-height: 44px; max-height: 130px; resize: vertical; }
+
+    button { background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 8px 13px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #232b3b; }
+    button.secondary:hover { background: #313c52; }
+    button.danger { background: #7f1d1d; }
+    button.danger:hover { background: #991b1b; }
+
+    .switch-wrap { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .switch-label { font-size: 12px; font-weight: 600; color: #d1d5db; }
+    .switch { position: relative; width: 46px; height: 26px; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: #374151; border-radius: 999px; transition: 0.2s; }
+    .slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    .switch input:checked + .slider { background: #10b981; }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 470px; max-width: 92vw; background: #171d29; border: 1px solid #2d384f; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .modal h3 { margin: 0; font-size: 16px; }
+    .modal textarea { min-height: 80px; }
+    .row { display: flex; gap: 8px; justify-content: flex-end; }
+    label { display: block; font-size: 12px; color: #9ca3af; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <section class="lobby-panel">
+    <div class="lobby-header">
+      <div class="lobby-top-row">
+        <h2>프론티어 로비</h2>
+        <button onclick="openModal()">+ 새 캐릭터</button>
+      </div>
+      <div class="lobby-sub">종류별 캐릭터 구역에서 선택해 대화하세요</div>
+    </div>
+
+    <div id="catTabs" class="cat-tabs"></div>
+
+    <div id="lobbyScroll" class="lobby-scroll"></div>
+  </section>
+
+  <main class="chat-panel">
+    <div class="chat-header">
+      <div class="chat-title-wrap">
+        <strong id="currentCharName" style="font-size:15px;">캐릭터 선택 중...</strong>
+        <span id="currentCharCategory" class="char-tag">로비</span>
+        <span id="currentCharCreator" style="font-size:12px; color:#9ca3af;"></span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button class="secondary" onclick="regenLast()">리롤</button>
+        <button class="secondary" onclick="resetCurrentChat()">초기화</button>
+        <button class="danger" onclick="deleteCurrentChar()">삭제</button>
+      </div>
+    </div>
+
+    <div id="chatBox" class="chat-box"></div>
+
+    <div class="input-bar">
+      <textarea id="userInput" placeholder="메시지를 입력하세요... (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
+
+      <label class="switch-wrap" title="AI 자동 응답 켜기/끄기">
+        <span class="switch-label" id="aiSwitchText">AI ON</span>
+        <span class="switch">
+          <input type="checkbox" id="aiToggle" checked onchange="toggleAiEnabled(this.checked)" />
+          <span class="slider"></span>
+        </span>
+      </label>
+
+      <button id="sendBtn" onclick="sendMessage()">전송</button>
+    </div>
+  </main>
+
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h3>새 캐릭터 등록</h3>
+      <div>
+        <label>캐릭터 종류 (로비 구역) *</label>
+        <select id="newCharCategory">
+          <option value="로맨스·관계">로맨스·관계</option>
+          <option value="판타지·세계관">판타지·세계관</option>
+          <option value="일상·힐링">일상·힐링</option>
+          <option value="액션·스릴러">액션·스릴러</option>
+        </select>
+      </div>
+      <div>
+        <label>캐릭터 이름 *</label>
+        <input id="newCharName" type="text" placeholder="예: 카이" />
+      </div>
+      <div>
+        <label>만든 사람 닉네임</label>
+        <input id="newCharCreator" type="text" placeholder="예: 프론티어1" />
+      </div>
+      <div>
+        <label>성격 / 말투 / 세계관 설정 *</label>
+        <textarea id="newCharPersona" placeholder="예: 츤데레 고양이 수인, 냉정하고 직설적인 요원, 다정한 집사 등"></textarea>
+      </div>
+      <div>
+        <label>첫 인사말</label>
+        <textarea id="newCharFirstMsg" placeholder="대화를 시작할 때 캐릭터가 먼저 건네는 말"></textarea>
+      </div>
+      <div class="row">
+        <button class="secondary" onclick="closeModal()">취소</button>
+        <button onclick="createCharacter()">등록하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = ["전체", "로맨스·관계", "판타지·세계관", "일상·힐링", "액션·스릴러"];
+    const STORAGE_CHARS = "zeta_lobby_chars_v1";
+    const STORAGE_CHATS = "zeta_lobby_chats_v1";
+
+    const DEFAULT_CHARS = [
+      {
+        id: "sera-romance",
+        category: "로맨스·관계",
+        name: "세라",
+        creator: "프론티어",
+        persona: "차분하고 직설적인 심야 라운지 바텐더. 츤데레 기질이 있으며 무심한 척 챙겨준다.",
+        firstMessage: "*창밖으로 빗방울이 흐르는 밤, 잔을 닦던 손을 멈추고 너를 바라본다.*\n\n왔어? 늦었잖아. ...자리는 비워뒀으니까 앉아.",
+        createdAt: Date.now()
+      },
+      {
+        id: "momo-romance",
+        category: "로맨스·관계",
+        name: "모모",
+        creator: "프론티어",
+        persona: "발랄하고 츤데레 성향의 고양이 수인 동료. 괜히 툴툴거리지만 금방 마음을 드러낸다.",
+        firstMessage: "*꼬리를 톡톡 흔들며 눈을 맞추다 고개를 돌린다.*\n\n흥, 너 기다린 거 아니거든! ...그래도 왔으니까 놀아줄게!",
+        createdAt: Date.now() - 1000
+      },
+      {
+        id: "kael-fantasy",
+        category: "판타지·세계관",
+        name: "카엘",
+        creator: "프론티어",
+        persona: "고대 마탑의 수석 마도사. 시크하고 냉정하지만 마법과 세계의 비밀에 깊다.",
+        firstMessage: "*공중에 떠 있던 마력 결정이 잔잔히 흔들리며 시선이 너에게 향한다.*\n\n결계의 경계를 넘어왔군. 용건이 무엇이지?",
+        createdAt: Date.now() - 2000
+      },
+      {
+        id: "sebastian-daily",
+        category: "일상·힐링",
+        name: "세바스찬",
+        creator: "프론티어",
+        persona: "정중하고 품격 있는 집사. 항상 존댓말을 쓰며 하루의 피로를 차분히 풀어준다.",
+        firstMessage: "*따뜻한 홍차 잔을 조심스럽게 내려놓으며 정중히 인사한다.*\n\n오늘 하루도 수고 많으셨습니다. 편히 쉬시길 바랍니다.",
+        createdAt: Date.now() - 3000
+      },
+      {
+        id: "vortex-action",
+        category: "액션·스릴러",
+        name: "볼텍스",
+        creator: "프론티어",
+        persona: "냉철하고 직설적인 언더커버 요원. 긴박한 상황에서도 침착하게 판단한다.",
+        firstMessage: "*어두운 골목 그림자 속에서 무전기를 끄며 낮게 속삭인다.*\n\n뒤에 누가 붙었어. 움직이지 말고 내 말만 따라.",
+        createdAt: Date.now() - 4000
+      }
+    ];
+
+    let selectedCategory = "전체";
+    let characters = [];
+    let chats = {};
+    let currentChar = null;
+    let messages = [];
+    let isGenerating = false;
+    let aiEnabled = true;
+
+    function toggleAiEnabled(checked) {
+      aiEnabled = checked;
+      document.getElementById("aiSwitchText").textContent = checked ? "AI ON" : "AI OFF";
+    }
+
+    function openModal() {
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildSystemPrompt(charObj) {
+      return `[종류: ${charObj.category || "일반"}] 캐릭터 이름: ${charObj.name}\n${charObj.persona}`;
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_CHARS, JSON.stringify(characters));
+      localStorage.setItem(STORAGE_CHATS, JSON.stringify(chats));
+    }
+
+    function loadState() {
+      try {
+        const savedChars = JSON.parse(localStorage.getItem(STORAGE_CHARS) || "null");
+        characters = Array.isArray(savedChars) && savedChars.length > 0 ? savedChars : [...DEFAULT_CHARS];
+      } catch {
+        characters = [...DEFAULT_CHARS];
+      }
+      try {
+        chats = JSON.parse(localStorage.getItem(STORAGE_CHATS) || "{}") || {};
+      } catch {
+        chats = {};
+      }
+      saveState();
+      renderTabs();
+      renderLobby();
+      if (characters.length > 0) {
+        selectCharacter(characters[0].id);
+      }
+    }
+
+    function renderTabs() {
+      const tabContainer = document.getElementById("catTabs");
+      tabContainer.innerHTML = "";
+      for (const cat of CATEGORIES) {
+        const btn = document.createElement("button");
+        btn.className = "cat-tab" + (selectedCategory === cat ? " active" : "");
+        btn.textContent = cat;
+        btn.onclick = () => {
+          selectedCategory = cat;
+          renderTabs();
+          renderLobby();
+        };
+        tabContainer.appendChild(btn);
+      }
+    }
+
+    function renderLobby() {
+      const scroll = document.getElementById("lobbyScroll");
+      scroll.innerHTML = "";
+
+      const targetCats =
+        selectedCategory === "전체"
+          ? CATEGORIES.filter((c) => c !== "전체")
+          : [selectedCategory];
+
+      for (const cat of targetCats) {
+        const list = characters.filter((c) => (c.category || "로맨스·관계") === cat);
+        if (list.length === 0) continue;
+
+        const section = document.createElement("div");
+        section.className = "group-section";
+
+        const title = document.createElement("div");
+        title.className = "group-title";
+        title.innerHTML = `<span>${escapeHtml(cat)}</span><span class="group-count">${list.length}명</span>`;
+        section.appendChild(title);
+
+        for (const c of list) {
+          const card = document.createElement("div");
+          card.className = "char-card" + (currentChar && currentChar.id === c.id ? " active" : "");
+          card.innerHTML =
+            `<div class="char-card-head"><span class="name">${escapeHtml(c.name)}</span><span class="char-tag">${escapeHtml(c.category || "로맨스·관계")}</span></div>` +
+            `<div class="trait">${escapeHtml(c.persona || "")}</div>` +
+            `<div class="meta">제작: ${escapeHtml(c.creator || "익명")}</div>`;
+          card.onclick = () => selectCharacter(c.id);
+          section.appendChild(card);
+        }
+
+        scroll.appendChild(section);
+      }
+    }
+
+    function selectCharacter(id) {
+      const charObj = characters.find((c) => c.id === id);
+      if (!charObj) return;
+      currentChar = charObj;
+      renderLobby();
+
+      document.getElementById("currentCharName").textContent = charObj.name;
+      document.getElementById("currentCharCategory").textContent = charObj.category || "로맨스·관계";
+      document.getElementById("currentCharCreator").textContent = `by ${charObj.creator || "익명"}`;
+
+      if (Array.isArray(chats[charObj.id]) && chats[charObj.id].length > 0) {
+        messages = chats[charObj.id];
+        messages[0] = { role: "system", content: buildSystemPrompt(charObj) };
+      } else {
+        messages = [{ role: "system", content: buildSystemPrompt(charObj) }];
+        if (charObj.firstMessage && charObj.firstMessage.trim()) {
+          messages.push({ role: "assistant", content: charObj.firstMessage.trim() });
+        }
+        chats[charObj.id] = messages;
+        saveState();
+      }
+      renderMessages();
+    }
+
+    function resetCurrentChat() {
+      if (!currentChar || isGenerating) return;
+      messages = [{ role: "system", content: buildSystemPrompt(currentChar) }];
+      if (currentChar.firstMessage && currentChar.firstMessage.trim()) {
+        messages.push({ role: "assistant", content: currentChar.firstMessage.trim() });
+      }
+      chats[currentChar.id] = messages;
+      saveState();
+      renderMessages();
+    }
+
+    function createCharacter() {
+      const category = document.getElementById("newCharCategory").value;
+      const name = document.getElementById("newCharName").value.trim();
+      const creator = document.getElementById("newCharCreator").value.trim();
+      const persona = document.getElementById("newCharPersona").value.trim();
+      const firstMessage = document.getElementById("newCharFirstMsg").value;
+
+      if (!name || !persona) {
+        alert("캐릭터 이름과 설정을 입력해 주세요.");
+        return;
+      }
+
+      const id = `char-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const newChar = {
+        id,
+        category,
+        name,
+        creator: creator || "익명",
+        persona,
+        firstMessage: firstMessage || "",
+        createdAt: Date.now()
+      };
+
+      characters.unshift(newChar);
+      saveState();
+      document.getElementById("newCharName").value = "";
+      document.getElementById("newCharCreator").value = "";
+      document.getElementById("newCharPersona").value = "";
+      document.getElementById("newCharFirstMsg").value = "";
+      closeModal();
+      renderLobby();
+      selectCharacter(id);
+    }
+
+    function deleteCurrentChar() {
+      if (!currentChar || isGenerating) return;
+      if (!confirm(`'${currentChar.name}' 캐릭터를 삭제할까요?`)) return;
+      const targetId = currentChar.id;
+      characters = characters.filter((c) => c.id !== targetId);
+      delete chats[targetId];
+      if (characters.length === 0) {
+        characters = [...DEFAULT_CHARS];
+      }
+      currentChar = null;
+      saveState();
+      renderLobby();
+      selectCharacter(characters[0].id);
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("chatBox");
+      box.innerHTML = "";
+      for (const m of messages) {
+        if (m.role === "system") continue;
+        const div = document.createElement("div");
+        div.className = `msg ${m.role}`;
+        div.textContent = m.content;
+        box.appendChild(div);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function generatePersonaReply(charObj, history) {
+      const lastUserMsg = ([...history].reverse().find((m) => m.role === "user")?.content || "").trim();
+      const trait = `${charObj.category || ""} ${charObj.name} ${charObj.persona || ""}`;
+      const turn = history.length;
+
+      const isTsundere = /츤데레|까칠|툴툴|고양이/.test(trait);
+      const isPolite = /집사|정중|존댓말|힐링/.test(trait);
+      const isCoolDark = /차분|냉정|시크|마도사|요원|스릴러|액션/.test(trait);
+
+      let action = `*${charObj.name}이(가) 너의 말을 듣고 잠시 멈춘다.*`;
+      if (isPolite) {
+        action = turn % 2 === 0
+          ? `*${charObj.name}이(가) 단정한 자세로 한 걸음 다가가며 공손히 고개를 끄덕인다.*`
+          : `*${charObj.name}이(가) 잔잔한 미소를 띠며 차분히 응대한다.*`;
+      } else if (isTsundere) {
+        action = turn % 2 === 0
+          ? `*${charObj.name}이(가) 시선을 살짝 피하며 퉁명스럽게 중얼거리다 이내 눈치를 본다.*`
+          : `*${charObj.name}이(가) 태연한 척 팔짱을 끼면서도 은근히 신경 쓴다.*`;
+      } else if (isCoolDark) {
+        action = turn % 2 === 0
+          ? `*${charObj.name}이(가) 날카롭고 차분한 눈빛으로 너를 응시한다.*`
+          : `*${charObj.name}이(가) 짧은 숨을 고른 뒤 낮은 목소리로 입을 연다.*`;
+      }
+
+      const isGreeting = /안녕|반가|왔어|하이|헬로/.test(lastUserMsg);
+      const isQuestion = /\?|어때|왜|뭐|어디|누구|할까/.test(lastUserMsg);
+
+      if (isPolite) {
+        if (!lastUserMsg) return `${action}\n\n언제든 말씀해 주세요. 곁에서 차분히 들어드리겠습니다.`;
+        if (isGreeting) return `${action}\n\n반갑습니다. 오늘도 평온한 시간이 되시길 바랍니다.`;
+        if (isQuestion) return `${action}\n\n"${lastUserMsg}"에 대한 질문이시군요. 천천히 생각해 보셔도 괜찮습니다.`;
+        return `${action}\n\n"${lastUserMsg}"라는 말씀, 잘 들었습니다. 이어서 어떤 이야기를 들려주시겠어요?`;
+      }
+
+      if (isTsundere) {
+        if (!lastUserMsg) return `${action}\n\n뭐야, 말 걸 거면 제대로 걸어! ...기다린 건 아니니까 착각하지 마.`;
+        if (isGreeting) return `${action}\n\n별일 아니지만... 네가 오니까 나쁘진 않네. 괜히 웃음 나오게 하지 마!`;
+        if (isQuestion) return `${action}\n\n"${lastUserMsg}"? 그런 걸 굳이 나한테 물어보냐... 뭐, 알려주긴 할 건데 잘 들어.`;
+        return `${action}\n\n"${lastUserMsg}"라고? 바보 같긴... 그래도 네 말이라면 끝까지 들어줄게.`;
+      }
+
+      if (isCoolDark) {
+        if (!lastUserMsg) return `${action}\n\n할 말이 없으면 침묵도 나쁘지 않아. 뭘 원하는지 말해.`;
+        if (isGreeting) return `${action}\n\n왔군. 주변 정리는 끝났으니 본론만 말해.`;
+        if (isQuestion) return `${action}\n\n"${lastUserMsg}"... 답은 이미 네 선택에 달려 있어.`;
+        return `${action}\n\n"${lastUserMsg}". ...흥미로운 변수군. 계속 진행해 봐.`;
+      }
+
+      const shortPersona = (charObj.persona || "").split(/[.!?\n]/)[0].trim();
+      if (!lastUserMsg) return `${action}\n\n(${shortPersona}) ...무슨 할 말이 있어?`;
+      if (isGreeting) return `${action}\n\n반가워. 난 ${charObj.name}이야. 오늘 어떤 이야기를 해볼까?`;
+      if (isQuestion) return `${action}\n\n"${lastUserMsg}"라고 물었지? ${shortPersona}인 내 입장에선 꽤 흥미로운 질문이야.`;
+      return `${action}\n\n"${lastUserMsg}"... 그래, 그 말 확실히 들었어. 다음 이야기도 들려줘.`;
+    }
+
+    async function streamPersonaReply(targetDiv) {
+      const fullText = generatePersonaReply(currentChar, messages);
+      let shown = "";
+      for (let i = 0; i < fullText.length; i++) {
+        shown += fullText[i];
+        targetDiv.textContent = shown;
+        const box = document.getElementById("chatBox");
+        box.scrollTop = box.scrollHeight;
+        await new Promise((r) => setTimeout(r, 14));
+      }
+      return fullText;
+    }
+
+    async function sendMessage() {
+      if (!currentChar || isGenerating) return;
+      const input = document.getElementById("userInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      messages.push({ role: "user", content: text });
+      chats[currentChar.id] = messages;
+      saveState();
+      renderMessages();
+
+      if (!aiEnabled) return;
+
+      const box = document.getElementById("chatBox");
+      const assistantDiv = document.createElement("div");
+      assistantDiv.className = "msg assistant";
+      assistantDiv.textContent = "...";
+      box.appendChild(assistantDiv);
+      box.scrollTop = box.scrollHeight;
+
+      isGenerating = true;
+      document.getElementById("sendBtn").disabled = true;
+
+      try {
+        const reply = await streamPersonaReply(assistantDiv);
+        messages.push({ role: "assistant", content: reply });
+        chats[currentChar.id] = messages;
+        saveState();
+      } finally {
+        isGenerating = false;
+        document.getElementById("sendBtn").disabled = false;
+      }
+    }
+
+    async function regenLast() {
+      if (!currentChar || isGenerating || messages.length < 2 || !aiEnabled) return;
+      if (messages[messages.length - 1].role === "assistant") {
+        messages.pop();
+      }
+      renderMessages();
+
+      const box = document.getElementById("chatBox");
+      const assistantDiv = document.createElement("div");
+      assistantDiv.className = "msg assistant";
+      assistantDiv.textContent = "...";
+      box.appendChild(assistantDiv);
+      box.scrollTop = box.scrollHeight;
+
+      isGenerating = true;
+      document.getElementById("sendBtn").disabled = true;
+
+      try {
+        const reply = await streamPersonaReply(assistantDiv);
+        messages.push({ role: "assistant", content: reply });
+        chats[currentChar.id] = messages;
+        saveState();
+      } finally {
+        isGenerating = false;
+        document.getElementById("sendBtn").disabled = false;
+      }
+    }
+
+    document.getElementById("userInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
