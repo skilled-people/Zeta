@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZETA STUDIO · 로비 캐릭터 AI 챗</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: #07090f;
+      color: #f1f5f9;
+      overflow: hidden;
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.38);
+    }
+
+    /* 글래스모피즘 및 배경 조명 효과 */
+    .ambient-bg {
+      background:
+        radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.14), transparent 36%),
+        radial-gradient(circle at 86% 82%, rgba(236, 72, 153, 0.11), transparent 38%),
+        radial-gradient(circle at 55% 10%, rgba(14, 165, 233, 0.10), transparent 40%),
+        #07090f;
+    }
+
+    .glass-panel {
+      background: rgba(15, 20, 32, 0.76);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(26, 34, 52, 0.72), rgba(16, 22, 35, 0.88));
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-card:hover {
+      border-color: rgba(129, 140, 248, 0.45);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.65), 0 0 16px rgba(99, 102, 241, 0.16);
+    }
+
+    .glass-card.active {
+      background: linear-gradient(145deg, rgba(49, 62, 102, 0.65), rgba(24, 33, 56, 0.92));
+      border-color: rgba(99, 102, 241, 0.75);
+      box-shadow: 0 8px 28px -6px rgba(79, 70, 229, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* 카테고리 배지 테마 */
+    .badge-female {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+    .badge-male {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .badge-common {
+      background: rgba(168, 85, 247, 0.16);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+
+    /* 메시지 등장 애니메이션 */
+    @keyframes msgFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .msg-animate {
+      animation: msgFadeIn 0.24s ease-out forwards;
+    }
+
+    /* 타이핑 도트 애니메이션 */
+    @keyframes pulseDot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .typing-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #93c5fd;
+      animation: pulseDot 1.3s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    /* 토글 스위치 */
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      display: inline-block;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      transition: 0.22s;
+      cursor: pointer;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 2px;
+      top: 2px;
+      background: #cbd5e1;
+      border-radius: 50%;
+      transition: 0.22s;
+    }
+    .switch input:checked + .slider {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+    .switch input:checked + .slider:before {
+      transform: translateX(18px);
+      background: #ffffff;
+    }
+
+    /* 지문(*...*) 스타일 */
+    .narrative-action {
+      color: #94a3b8;
+      font-style: italic;
+      display: block;
+      margin-bottom: 6px;
+      padding-left: 8px;
+      border-left: 2px solid rgba(129, 140, 248, 0.45);
+      font-size: 0.92em;
+    }
+  </style>
+</head>
+<body class="ambient-bg h-screen w-screen flex flex-col md:flex-row select-none">
+
+  <!-- 모바일 상단 로비 토글 바 -->
+  <div class="md:hidden flex items-center justify-between px-4 py-2.5 glass-panel border-b border-white/10 z-30">
+    <button onclick="toggleMobileLobby()" class="flex items-center gap-2 text-xs font-semibold bg-indigo-600/80 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg transition">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>로비 목록</span>
+    </button>
+    <span class="text-xs font-bold tracking-wider text-indigo-300">ZETA AI LOBBY</span>
+    <button onclick="openModal()" class="text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-200 px-2.5 py-1.5 rounded-lg transition">+ 등록</button>
+  </div>
+
+  <!-- 좌측: 프리미엄 로비 사이드바 -->
+  <aside id="lobbySidebar" class="fixed md:static inset-y-0 left-0 z-40 w-[340px] lg:w-[375px] max-w-[88vw] glass-panel border-r border-white/10 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-out shadow-2xl md:shadow-none">
+    <!-- 로비 브랜드 헤더 -->
+    <div class="p-4 border-b border-white/10 bg-gradient-to-r from-indigo-950/40 via-slate-900/50 to-purple-950/30">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-bold tracking-tight text-white flex items-center gap-1.5">
+              로비
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">UNCENSORED</span>
+            </h1>
+            <p class="text-[11px] text-slate-400">여성향 · 남성향 · 공용 AI 페르소나</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openModal()" class="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-lg shadow-indigo-600/25 transition active:scale-95 flex items-center gap-1">
+            <span>+ 새 캐릭터</span>
+          </button>
+          <button onclick="toggleMobileLobby()" class="md:hidden p-2 rounded-lg bg-white/5 text-slate-400 hover:text-white">✕</button>
+        </div>
+      </div>
+
+      <!-- 검색 입력창 -->
+      <div class="mt-3 relative">
+        <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input id="lobbySearchInput" type="text" oninput="renderLobby()" placeholder="캐릭터 이름, 키워드, 세계관 검색..." class="w-full bg-slate-950/70 border border-white/10 focus:border-indigo-500/70 focus:outline-none rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 transition" />
+      </div>
+    </div>
+
+    <!-- 성향 카테고리 필터 탭 -->
+    <div id="catTabs" class="flex items-center gap-1.5 px-4 py-2.5 border-b border-white/10 bg-slate-950/40 overflow-x-auto"></div>
+
+    <!-- 캐릭터 카드 리스트 스크롤 영역 -->
+    <div id="lobbyScroll" class="flex-1 overflow-y-auto px-3.5 py-3 space-y-5 select-none"></div>
+  </aside>
+
+  <!-- 모바일 사이드바 백드롭 -->
+  <div id="mobileBackdrop" onclick="toggleMobileLobby()" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden md:hidden"></div>
+
+  <!-- 우측: 시네마틱 채팅 패널 -->
+  <main class="flex-1 flex flex-col min-w-0 h-[calc(100vh-44px)] md:h-screen relative">
+    <!-- 상단 캐릭터 프로필 & 제어 헤더 -->
+    <header class="px-4 lg:px-6 py-3 glass-panel border-b border-white/10 flex flex-wrap items-center justify-between gap-3 z-20">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- 선택된 캐릭터 아바타 -->
+        <div class="relative shrink-0">
+          <div id="headerAvatarWrap" class="w-11 h-11 rounded-2xl overflow-hidden ring-2 ring-indigo-500/50 shadow-lg shadow-indigo-950/60 bg-slate-800 flex items-center justify-center"></div>
+          <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-slate-950" title="대화 가능"></span>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="currentCharName" class="text-base font-bold text-white truncate">캐릭터 선택 중...</h2>
+            <span id="currentCharCategory" class="text-[10px] font-semibold px-2 py-0.5 rounded-full badge-common">로비</span>
+            <span id="currentCharCreator" class="text-[11px] text-slate-400"></span>
+          </div>
+          <p id="currentCharSubtitle" class="text-[11px] text-slate-400 truncate max-w-md mt-0.5">페르소나를 불러오는 중...</p>
+        </div>
+      </div>
+
+      <!-- 우측 컨트롤 버튼 그룹 -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- 페르소나 정보 보기 버튼 -->
+        <button onclick="togglePersonaCard()" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition flex items-center gap-1" title="캐릭터 상세 설정 보기">
+          <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="hidden sm:inline">설정</span>
+        </button>
+
+        <!-- 외부AI ON/OFF 토글 -->
+        <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10 cursor-pointer" title="외부 LLM API 연결 켜기/끄기">
+          <span class="text-[11px] font-semibold text-slate-300" id="extEngineText">외부AI ON</span>
+          <span class="switch">
+            <input type="checkbox" id="extEngineToggle" checked onchange="toggleExtEngine(this.checked)" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <button onclick="regenLast()" class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200 transition active:scale-95" title="마지막 AI 응답 다시 생성">
+          리롤
+        </button>
+        <button onclick="resetCurrentChat()" class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200 transition active:scale-95" title="대화 내역 초기화">
+          초기화
+        </button>
+        <button onclick="deleteCurrentChar()" class="px-3 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/90 border border-rose-500/30 text-xs font-semibold text-rose-200 transition active:scale-95" title="현재 캐릭터 삭제">
+          삭제
+        </button>
+      </div>
+    </header>
+
+    <!-- 캐릭터 설정 미리보기 드로어 -->
+    <div id="personaPreviewBar" class="hidden px-4 lg:px-6 py-3 bg-indigo-950/35 border-b border-indigo-500/20 backdrop-blur-md text-xs text-slate-300 leading-relaxed">
+      <div class="max-w-4xl mx-auto flex items-start justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold text-indigo-300 uppercase tracking-wider block mb-1">캐릭터 페르소나 & 서사</span>
+          <p id="personaPreviewText" class="text-slate-200/90 whitespace-pre-wrap"></p>
+        </div>
+        <button onclick="togglePersonaCard()" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-white/5 shrink-0">닫기</button>
+      </div>
+    </div>
+
+    <!-- 외부 LLM API 설정 드로어 -->
+    <div id="engineDrawer" class="px-4 lg:px-6 py-3 bg-slate-900/85 border-b border-white/10 backdrop-blur-md">
+      <div class="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">API Base URL (OpenAI 호환 / 로컬 LLM)</label>
+          <input id="extBaseUrl" type="text" value="http://localhost:11434/v1" class="w-full bg-slate-950/90 border border-white/10 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-slate-100" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">API Key (무검열/로컬 엔드포인트 시 선택)</label>
+          <input id="extApiKey" type="password" placeholder="sk-... 또는 비워두기" class="w-full bg-slate-950/90 border border-white/10 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-slate-100" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">모델명</label>
+          <input id="extModelName" type="text" value="dolphin-llama3" class="w-full bg-slate-950/90 border border-white/10 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-slate-100" />
+        </div>
+      </div>
+      <div class="max-w-5xl mx-auto mt-1.5 text-[11px] text-slate-400">
+        * 외부AI ON 상태에서는 선택한 캐릭터 페르소나와 전체 대화 히스토리를 통째로 LLM에 전달해 응답을 생성합니다. (외부AI OFF 시에는 다양한 변형 문맥 엔진으로 동작하며, 앱 자체 검열 필터는 전혀 없습니다.)
+      </div>
+    </div>
+
+    <!-- 메인 채팅 대화 영역 -->
+    <div id="chatBox" class="flex-1 overflow-y-auto px-4 lg:px-8 py-6 space-y-5 select-text"></div>
+
+    <!-- 하단 입력 바 -->
+    <div class="px-4 lg:px-8 py-3.5 glass-panel border-t border-white/10">
+      <div class="max-w-4xl mx-auto flex items-end gap-2.5">
+        <div class="flex-1 relative">
+          <textarea id="userInput" rows="1" placeholder="메시지를 입력하세요... (Enter 전송, Shift+Enter 줄바꿈)" class="w-full bg-slate-950/85 border border-white/12 focus:border-indigo-500/80 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none rounded-2xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 resize-none min-h-[46px] max-h-[140px] leading-relaxed transition"></textarea>
+        </div>
+
+        <label class="flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-white/5 border border-white/10 cursor-pointer shrink-0 h-[46px]" title="AI 자동 응답 켜기/끄기">
+          <span class="text-[11px] font-bold text-slate-300" id="aiSwitchText">AI ON</span>
+          <span class="switch">
+            <input type="checkbox" id="aiToggle" checked onchange="toggleAiEnabled(this.checked)" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <button id="sendBtn" onclick="sendMessage()" class="h-[46px] px-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50 text-white text-sm font-semibold shadow-lg shadow-indigo-600/30 transition active:scale-95 flex items-center gap-1.5 shrink-0">
+          <span>전송</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 새 캐릭터 등록 모달 -->
+  <div id="modalBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="w-full max-w-lg glass-panel border border-white/15 rounded-2xl p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 class="text-base font-bold text-white">새 캐릭터 등록</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1 rounded-lg bg-white/5">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">성향 분류 (로비 구역) *</label>
+          <select id="newCharCategory" onchange="updateNewCharAvatarPreview()" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none">
+            <option value="여성향">여성향</option>
+            <option value="남성향">남성향</option>
+            <option value="공용">공용</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">아바타 테마 스타일</label>
+          <select id="newCharAvatarPreset" onchange="updateNewCharAvatarPreview()" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none">
+            <option value="auto">성향 자동 매칭 일러스트</option>
+            <option value="detective">느와르 탐정 / 도시 야경</option>
+            <option value="swordsman">동양 무협 / 청운 검객</option>
+            <option value="architect">미드나잇 슈트 / 레인 바</option>
+            <option value="composer">어쿠스틱 / 심야 작곡가</option>
+            <option value="florist">로맨틱 플로리스트 / 꽃잎</option>
+            <option value="photographer">빈티지 카메라 / 스튜디오</option>
+            <option value="neko">네코 수인 / 방울 리본</option>
+            <option value="hacker">사이버펑크 해커 / 네온</option>
+            <option value="spaceai">심우주 홀로그램 AI</option>
+            <option value="radiodj">심야 옥상 라디오 DJ</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 실시간 아바타 미리보기 & 커스텀 이미지 URL -->
+      <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-950/70 border border-white/10">
+        <div id="newCharAvatarPreview" class="w-14 h-14 rounded-2xl overflow-hidden shrink-0 ring-2 ring-indigo-500/40 bg-slate-900"></div>
+        <div class="flex-1 min-w-0">
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">커스텀 이미지 URL (선택 · 비워두면 일러스트 적용)</label>
+          <input id="newCharAvatarUrl" type="text" oninput="updateNewCharAvatarPreview()" placeholder="https://... 이미지 주소 입력 가능" class="w-full bg-slate-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">캐릭터 이름 *</label>
+          <input id="newCharName" type="text" placeholder="예: 한서진, 서윤아" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">만든 사람 닉네임</label>
+          <input id="newCharCreator" type="text" placeholder="예: 로비" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">성격 / 말투 / 세계관 설정 *</label>
+        <textarea id="newCharPersona" rows="3" placeholder="캐릭터 성격, 말투, 허점, 숨은 서사 등을 적어주세요." class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">첫 인사말</label>
+        <textarea id="newCharFirstMsg" rows="2" placeholder="대화를 시작할 때 캐릭터가 먼저 건네는 말" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-300 transition">취소</button>
+        <button onclick="createCharacter()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition">등록하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 커스텀 알림/확인 모달 (alert/confirm 대체) -->
+  <div id="dialogBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="w-full max-w-sm glass-panel border border-white/15 rounded-2xl p-5 shadow-2xl space-y-4">
+      <h4 id="dialogTitle" class="text-sm font-bold text-white">알림</h4>
+      <p id="dialogMessage" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div id="dialogActions" class="flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = ["전체", "여성향", "남성향", "공용"];
+    const STORAGE_CHARS = "zeta_lobby_ai_chars_v3";
+    const STORAGE_CHATS = "zeta_lobby_ai_chats_v3";
+    const STORAGE_CFG = "zeta_lobby_ai_cfg_v3";
+
+    // 각 캐릭터의 특성에 맞춘 고품질 다층 SVG 벡터 초상화 일러스트
+    const AVATAR_SVGS = {
+      // 1. 탐정 한서진: 32세 전직 프로파일러, 트렌치코트, 피곤하지만 날카로운 눈매, 낡은 사무소 창문 빗방울, 초코바 포인트
+      "detective": `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="bg-det" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e2436"/>
+              <stop offset="100%" stop-color="#0f131f"/>
+            </linearGradient>
+            <linearGradient id="coat-det" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6b5344"/>
+              <stop offset="100%" stop-color="#3d2e25"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg-det)"/>
+          <!-- 창문 블라인드 & 밤비 빛 -->
+          <rect x="10" y="12" width="100" height="68" rx="6" fill="#172033" opacity="0.7"/>
+          <line x1="14" y1="24" x2="106" y2="24" stroke="#334155" stroke-width="2" opacity="0.5"/>
+          <line x1="14" y1="36" x2="106" y2="36" stroke="#334155" stroke-width="2" opacity="0.5"/>
+          <line x1="14" y1="48" x2="106" y2="48" stroke="#334155" stroke-width="2" opacity="0.5"/>
+          <circle cx="92" cy="24" r="10" fill="#fbbf24" opacity="0.16"/>
+          <!-- 트렌치코트 & 셔츠 -->
+          <path d="M22 120 C26 92, 42 84, 60 84 C78 84, 94 92, 98 120 Z" fill="url(#coat-det)"/>
+          <polygon points="48,84 60,112 72,84" fill="#e2e8f0"/>
+          <polygon points="57,88 60,114 63,88" fill="#991b1b"/>
+          <path d="M40 85 L52 106 L46 84 Z" fill="#523f33"/>
+          <path d="M80 85 L68 106 L74 84 Z" fill="#523f33"/>
+          <!-- 목 & 얼굴 -->
+          <rect x="52" y="70" width="16" height="18" rx="6" fill="#eab89d"/>
+          <path d="M41 46 C41 30, 79 30, 79 46 C79 65, 70 76, 60 76 C50 76, 41 65, 41 46 Z" fill="#f3c6ae"/>
+          <!-- 흐트러진 흑발 -->
+          <path d="M38 48 C36 25, 52 18, 64 20 C78 21, 84 32, 82 50 C79 39, 73 34, 66 36 C59 38, 52 33, 45 41 C42 44, 40 48, 38 48 Z" fill="#18181b"/>
+          <path d="M47 32 L52 45 L56 33 L62 44 L67 32" fill="#18181b"/>
+          <!-- 날카로운 눈매 & 다크서클 -->
+          <path d="M46 50 Q51 47 56 50" stroke="#18181b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M64 50 Q69 47 74 50" stroke="#18181b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <circle cx="51" cy="52" r="2.2" fill="#27272a"/>
+          <circle cx="69" cy="52" r="2.2" fill="#27272a"/>
+          <path d="M47 55 Q51 57 55 55" stroke="#b45309" stroke-width="1" opacity="0.45" fill="none"/>
+          <path d="M65 55 Q69 57 73 55" stroke="#b45309" stroke-width="1" opacity="0.45" fill="none"/>
+          <!-- 시니컬한 입꼬리 -->
+          <path d="M55 66 Q61 67 66 64" stroke="#9a3412" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <!-- 소품: 초코바 / 돋보기 뱃지 -->
+          <g transform="translate(82, 84) rotate(12)">
+            <rect x="0" y="0" width="16" height="24" rx="2" fill="#b91c1c"/>
+            <rect x="2" y="2" width="12" height="7" fill="#fef08a"/>
+            <rect x="3" y="11" width="10" height="10" fill="#451a03"/>
+          </g>
+        </svg>`,
+
+      // 2. 라이벌 검사 윤이도: 19세 청운문 동기, 짙은 남색/백색 무협 도복, 상투/반묶음 흑발, 목검, 뒷산 고양이
+      "swordsman": `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="bg-sw" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#132a3a"/>
+              <stop offset="100%" stop-color="#09131c"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg-sw)"/>
+          <!-- 새벽 달빛과 대나무 잎 실루엣 -->
+          <circle cx="88" cy="28" r="14" fill="#bae6fd" opacity="0.18"/>
+          <path d="M12 18 Q24 22 30 14 Q22 25 12 18 Z" fill="#38bdf8" opacity="0.25"/>
+          <path d="M18 32 Q30 34 34 26 Q26 37 18 32 Z" fill="#38bdf8" opacity="0.2"/>
+          <!-- 청운문 무협 도복 -->
+          <path d="M20 120 C25 90, 42 84, 60 84 C78 84, 95 90, 100 120 Z" fill="#1e3a5f"/>
+          <path d="M44 84 L60 112 L76 84 L68 84 L60 99 L52 84 Z" fill="#f8fafc"/>
+          <path d="M49 84 L65 110" stroke="#38bdf8" stroke-width="2.5"/>
+          <!-- 등 뒤 목검 손잡이 -->
+          <g transform="translate(84, 34) rotate(28)">
+            <rect x="0" y="0" width="7" height="48" rx="2" fill="#92400e"/>
+            <rect x="-4" y="14" width="15" height="4" rx="1.5" fill="#78350f"/>
+            <line x1="1" y1="4" x2="6" y2="8" stroke="#fef3c7" stroke-width="1.2"/>
+            <line x1="1" y1="9" x2="6" y2="13" stroke="#fef3c7" stroke-width="1.2"/>
+          </g>
+          <!-- 목 & 얼굴 -->
+          <rect x="53" y="70" width="14" height="16" rx="5" fill="#edd0be"/>
+          <path d="M42 47 C42 31, 78 31, 78 47 C78 65, 69 75, 60 75 C51 75, 42 65, 42 47 Z" fill="#f7decb"/>
+          <!-- 반묶음 상투 & 날렵한 앞머리 -->
+          <circle cx="60" cy="21" r="8" fill="#0f172a"/>
+          <path d="M49 23 Q60 26 71 23" stroke="#38bdf8" stroke-width="2.2" fill="none"/>
+          <path d="M39 50 C37 26, 50 20, 60 20 C70 20, 83 26, 81 50 C78 37, 71 33, 64 38 L60 30 L55 39 C49 33, 42 38, 39 50 Z" fill="#0f172a"/>
+          <!-- 진지하고 자존심 강한 눈빛 -->
+          <path d="M45 48 L55 50" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M75 48 L65 50" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="50" cy="52" r="2.3" fill="#0284c7"/>
+          <circle cx="70" cy="52" r="2.3" fill="#0284c7"/>
+          <line x1="56" y1="65" x2="64" y2="65" stroke="#9a3412" stroke-width="1.7" stroke-linecap="round"/>
+          <!-- 숨은 디테일: 어깨 옆 작은 길고양이 실루엣 -->
+          <g transform="translate(22, 92)">
+            <circle cx="10" cy="12" r="7" fill="#334155"/>
+            <polygon points="4,8 6,2 10,7" fill="#334155"/>
+            <polygon points="16,8 14,2 10,7" fill="#334155"/>
+            <circle cx="8" cy="11" r="1.1" fill="#fde047"/>
+            <circle cx="12" cy="11" r="1.1" fill="#fde047"/>
+          </g>
+        </svg>`,
+
+      // 3. 강도진: 건축가 & 심야 바 단골, 블랙 터틀넥/블레이저, 차가운 인상, 빗방울과 위스키 글라스
+      "architect": `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="bg-arc" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e1b2e"/>
+              <stop offset="100%" stop-color="#0b0d14"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg-arc)"/>
+          <!-- 창밖 빗줄기 & 보케 조명 -->
+          <circle cx="26" cy="28" r="9" fill="#f59e0b" opacity="0.22"/>
+          <circle cx="96" cy="36" r="12" fill="#6366f1" opacity="0.2"/>
+          <line x1="20" y1="12" x2="14" y2="30" stroke="#94a3b8" stroke-width="1" opacity="0.35"/>
+          <line x1="94" y1="14" x2="88" y2="34" stroke="#94a3b8" stroke-width="1" opacity="0.35"/>
+          <!-- 건축가 블레이저 & 다크 터틀넥 -->
+          <path d="M18 120 C24 90, 42 84, 60 84 C78 84, 96 90, 102 120 Z" fill="#18181b"/>
+          <path d="M48 80 L72 80 L70 115 L50 115 Z" fill="#27272a"/>
+          <path d="M40 85 L52 114 L46 84 Z" fill="#3f3f46"/>
+          <path d="M80 85 L68 114 L74 84 Z" fill="#3f3f46"/>
+          <!-- 얼굴 & 세련된 쉼표 머리 -->
+          <path d="M41 46 C41 29, 79 29, 79 46 C79 65, 70 76, 60 76 C50 76, 41 65, 41 46 Z" fill="#f1c5ad"/>
+          <path d="M39 46 C38 23, 55 17, 67 19 C80 21, 83 34, 81 48 C78 36, 70 31, 61 36 C56 39, 52 44, 49 41 C45 38, 41 41, 39 46 Z" fill="#1c1917"/>
+          <!-- 차갑지만 깊은 눈매 -->
+          <path d="M46 49 L56 49" stroke="#1c1917" stroke-width="2" stroke-linecap="round"/>
+          <path d="M64 49 L74 49" stroke="#1c1917" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="51" cy="52" r="2.2" fill="#44403c"/>
+          <circle cx="69" cy="52" r="2.2" fill="#44403c"/>
+          <path d="M55 65 Q60 66 65 65" stroke="#9a3412" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <!-- 바 위스키 글라스 -->
+          <g transform="translate(82, 92)">
+            <rect x="0" y="0" width="16" height="20" rx="2" fill="#e2e8f0" opacity="0.25" stroke="#cbd5e1" stroke-width="1"/>
+            <rect x="1" y="9" width="14" height="10" fill="#d97706" opacity="0.8"/>
+          </g>
+        </svg>`,
+
+      // 4. 백주환: 소꿉친구 작곡가, 헤드폰, 부드러운 갈색 머리, 따뜻한 미소, 오선지 음표
+      "composer": `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="bg-cmp" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#2e1f3d"/>
+              <stop offset="100%" stop-color="#131122"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg-cmp)"/>
+          <!-- 은은한 음표 & 선율 라인 -->
+          <path d="M10 34 Q40 22 70 36 T115 26" stroke="#c084fc" stroke-width="1.2" fill="none" opacity="0.35"/>
+          <text x="86" y="32" fill="#e879f9" font-size="14" opacity="0.55">♪</text>
+          <text x="20" y="42" fill="#a78bfa" font-size="12" opacity="0.45">♫</text>
+          <!-- 캐주얼 니트 -->
+          <path d="M20 120 C26 91, 42 84, 60 84 C78 84, 94 91, 100 120 Z" fill="#4338ca"/>
+          <path d="M47 84 Q60 96 73 84" stroke="#c7d2fe" stroke-width="2" fill="none"/>
+          <!-- 목 & 얼굴 -->
+          <rect x="53" y="70" width="14" height="16" rx="5" fill="#f3cbb5"/>
+          <path d="M42 47 C42 31, 78 31, 78 47 C78 65, 69 75, 60 75 C51 75, 42 65, 42 47 Z" fill="#fad6c3"/>
+          <!-- 부드러운 웨이브 갈색 머리 -->
+          <path d="M38 49 C37 25, 52 19, 62 20 C75 21, 83 31, 81 49 C78 39, 71 36, 64 39 C58 41, 52 36, 45 41 Z" fill="#5c3a21"/>
+          <!-- 헤드폰 밴드 & 이어컵 -->
+          <path d="M36 50 C36 22, 84 22, 84 50" stroke="#e2e8f0" stroke-width="4" fill="none"/>
+          <rect x="32" y="44" width="8" height="16" rx="4" fill="#6366f1"/>
+          <rect x="80" y="44" width="8" height="16" rx="4" fill="#6366f1"/>
+          <!-- 다정한 눈매 & 장난스러운 미소 -->
+          <path d="M46 49 Q51 46 56 49" stroke="#451a03" stroke-width="1.9" fill="none" stroke-linecap="round"/>
+          <path d="M64 49 Q69 46 74 49" stroke="#451a03" stroke-width="1.9" fill="none" stroke-linecap="round"/>
+          <circle cx="51" cy="52" r="2.2" fill="#78350f"/>
+          <circle cx="69" cy="52" r="2.2" fill="#78350f"/>
+          <path d="M54 63 Q60 69 66 63" stroke="#be123c" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        </svg>`,
+
+      // 5. 서윤아: 도도하지만 어리광 있는 플로리스트, 긴 웨이브 헤어, 에이프런, 꽃다발
+      "florist": `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="bg-flo" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3b182c"/>
+              <stop offset="100%" stop-color="#170d16"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg-flo)"/>
+          <!-- 흩날리는 꽃잎 -->
+          <ellipse cx="24" cy="26" rx="5" ry="3" transform="rotate(25 24 26)" fill="#fda4af" opacity="0.5"/>
+          <ellipse cx="94" cy="30" rx="5" ry="3" transform="rotate(-20 94 30)" fill="#f472b6" opacity="0.45"/>
+          <!-- 뒷머리 긴 웨이브 -->
+          <path d="M33 44 C28 74, 30 102, 36 118 L84 118 C90 102, 92 74, 87 44 Z" fill="#3b2322"/>
+          <!-- 블라우스 & 플로리스트 앞치마 -->
+          <path d="M24 120 C29 92, 44 85, 60 85 C76 85, 91 92, 96 120 Z" fill="#fff1f2"/>
+          <path d="M40 88 L80 88 L84 120 L36 120 Z" fill="#881337"/>
+          <!-- 목 & 갸름한 얼굴 -->
+          <rect x="54" y="70" width="12" height="16" rx="5" fill="#fbd7c8"/>
+          <path d="M43 47 C43 32, 77 32, 77 47 C77 64, 68 74, 60 74 C52 74, 43 64, 43 47 Z" fill="#ffe2d6"/>
+          <!-- 앞머리 & 옆머리 -->
+          <path d="M39 48 C39 25, 55 21, 60 21 C65 21, 81 25, 81 48 C77 36, 70 34, 64 38 L60 31 L56 38 C50 34, 43 36, 39 48 Z" fill="#4a2c2a"/>
+          <!-- 매혹적인 눈매 & 볼터치 -->
+          <ellipse cx="47" cy="58" rx="4" ry="2.2" fill="#fb7185" opacity="0.35"/>
+          <ellipse cx="73" cy="58" rx="4" ry="2.2" fill="#fb7185" opacity="0.35"/>
+          <circle cx="51" cy="51" r="2.4" fill="#881337"/>
+          <circle cx="69" cy="51" r="2.4" fill="#881337"/>
+          <path d="M46 48 Q51 45 56 48" stroke="#3b2322" stroke-width="1.7" fill="none"/>
+          <path d="M64 48 Q69 45 74 48" stroke="#3b2322" stroke-width="1.7" fill="none"/>
+          <path d="M55 63 Q60 67 65 63" stroke="#e11d48" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <!-- 꽃 포인트 -->
+          <g transform="translate(83, 88)">
+            <circle cx="8" cy="8" r="6" fill="#fb7185"/>
+            <circle cx="14" cy="11" r="5" fill="#f43f5e"/>
+            <circle cx="8" cy="8" r="2" fill="#fef08a"/>
+          </g>
+        </svg>`,
+
+      // 6. 한채린: 야간 작업실 사진작가, 차분한 단발/반묶음, 빈티지 카메라, 따뜻한 암실 조명
+      "photographer": `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="bg-pho" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#2c221e"/>
+              <stop offset="100%" stop-color="#110e13"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg-pho)"/>
+          <!-- 작업실 따뜻한 링 보케 -->
+          <circle cx="88" cy="28" r="14" fill="#f59e0b" opacity="0.16"/>
+          <!-- 어깨선 & 니트 가디건 -->
+          <path d="M24 120 C29 92, 44 85, 60 85 C76 85, 91 92, 96 120 Z" fill="#44403c"/>
+          <path d="M48 85 L60 106 L72 85 Z" fill="#f5f5f4"/>
+          <!-- 얼굴 & 차분한 단발 헤어 -->
+          <path d="M36 48 C34 74, 38 86, 44 90 L76 90 C82 86, 86 74, 84 48 Z" fill="#1f2937"/>
+          <path d="M43 47 C43 32, 77 32, 77 47 C77 64, 68 74, 60 74 C52 74, 43 64, 43 47 Z" fill="#fde0d2"/>
+          <path d="M39 48 C39 25, 56 21, 61 21 C72 21, 81 28, 81 48 C77 36, 68 33, 59 38 C52 42, 45 36, 39 48 Z" fill="#1f2937"/>
+          <!-- 다정하고 차분한 눈빛 -->
+          <circle cx="51" cy="51" r="2.3" fill="#374151"/>
+          <circle cx="69" cy="51" r="2.3" fill="#374151"/>
+          <path d="M46 48 Q51 46 56 48" stroke="#1f2937" stroke-width="1.6" fill="none"/>
+          <path d="M64 48 Q69 46 74 48" stroke="#1f2937" stroke-width="1.6" fill="none"/>
+          <path d="M55 63 Q60 66 65 63" stroke="#be123c" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <!-- 빈티지 카메라 소품 -->
+          <g transform="translate(44, 94)">
+            <rect x="0" y="3" width="32" height="19" rx="3" fill="#18181b" stroke="#a8a29e" stroke-width="1.2"/>
+            <rect x="8" y="0" width="10" height="3" rx="1" fill="#d6d3d1"/>
+            <circle cx="16" cy="12.5" r="6" fill="#27272a" stroke="#e7e5e4" stroke-width="1.5"/>
+            <circle cx="16" cy="12.5" r="2.5" fill="#38bdf8" opacity="0.7"/>
+          </g>
+        </svg>`,
+
+      // 7. 모모: 발랄한 츤데레 고양이 수인, 고양이 귀, 금방울 초커, 핑크/크림 컬러감
+      "neko": `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="bg-nek" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3b1d45"/>
+              <stop offset="100%" stop-color="#170e24"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg-nek)"/>
+          <!-- 발바닥 스탬프 & 반짝이 -->
+          <text x="86" y="30" fill="#f472b6" font-size="14" opacity="0.55">🐾</text>
+          <text x="20" y="36" fill="#fde047" font-size="11" opacity="0.6">✦</text>
+          <!-- 고양이 귀 한 쌍 -->
+          <polygon points="36,42 32,16 54,32" fill="#f5d0c5"/>
+          <polygon points="38,38 35,21 50,32" fill="#fb7185"/>
+          <polygon points="84,42 88,16 66,32" fill="#f5d0c5"/>
+          <polygon points="82,38 85,21 70,32" fill="#fb7185"/>
+          <!-- 세일러/후드 의상 & 금방울 초커 -->
+          <path d="M24 120 C29 92, 44 85, 60 85 C76 85, 91 92, 96 120 Z" fill="#ec4899"/>
+          <rect x="49" y="79" width="22" height="5" rx="2.5" fill="#be185d"/>
+          <circle cx="60" cy="84" r="4.5" fill="#facc15" stroke="#ca8a04" stroke-width="1"/>
+          <!-- 얼굴 & 보브 헤어 -->
+          <path d="M42 48 C42 33, 78 33, 78 48 C78 65, 69 75, 60 75 C51 75, 42 65, 42 48 Z" fill="#ffe4d6"/>
+          <path d="M38 52 C38 28, 52 24, 60 24 C68 24, 82 28, 82 52 C78 39, 71 36, 65 40 L60 32 L55 40 C49 36, 42 39, 38 52 Z" fill="#f9a8d4"/>
+          <!-- 츤데레 눈매 & 고양이 입 -->
+          <circle cx="50" cy="52" r="3" fill="#d97706"/>
+          <circle cx="70" cy="52" r="3" fill="#d97706"/>
+          <circle cx="51" cy="51" r="1.1" fill="#ffffff"/>
+          <circle cx="71" cy="51" r="1.1" fill="#ffffff"/>
+          <path d="M45 47 L55 49" stroke="#831843" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M75 47 L65 49" stroke="#831843" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M55 63 Q57.5 66 60 63 Q62.5 66 65 63" stroke="#e11d48" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        </svg>`,
+
+      // 8. 해커 노바: 네온 도시 해커 & 정비사, 사이버 바이저, 시크한 숏컷, 민트/시안 네온 코드
+      "hacker": `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="bg-hck" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0b2938"/>
+              <stop offset="100%" stop-color="#070d17"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg-hck)"/>
+          <!-- 네온 매트릭스 라인 -->
+          <line x1="16" y1="14" x2="16" y2="48" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.45"/>
+          <line x1="104" y1="18" x2="104" y2="56" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4 2" opacity="0.45"/>
+          <!-- 테크웨어 재킷 -->
+          <path d="M20 120 C26 90, 42 84, 60 84 C78 84, 94 90, 100 120 Z" fill="#1e293b"/>
+          <path d="M42 84 L48 110 M78 84 L72 110" stroke="#22d3ee" stroke-width="2"/>
+          <!-- 얼굴 & 쿨톤 실버/블루 헤어 -->
+          <path d="M42 47 C42 31, 78 31, 78 47 C78 65, 69 75, 60 75 C51 75, 42 65, 42 47 Z" fill="#f1d2c2"/>
+          <path d="M38 48 C37 24, 53 19, 63 20 C76 21, 83 31, 81 48 C77 36, 69 34, 60 38 L54 31 L46 39 Z" fill="#cbd5e1"/>
+          <!-- 홀로그램 네온 바이저 고글 -->
+          <rect x="41" y="45" width="38" height="11" rx="4" fill="#06b6d4" fill-opacity="0.35" stroke="#22d3ee" stroke-width="1.6"/>
+          <circle cx="51" cy="50.5" r="2.1" fill="#ecfeff"/>
+          <circle cx="69" cy="50.5" r="2.1" fill="#ecfeff"/>
+          <!-- 자신감 있는 미소 -->
+          <path d="M55 64 Q61 66 66 63" stroke="#0e7490" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        </svg>`,
+
+      // 9. 우주선 AI 노바: 심우주 탐사선 여명호의 홀로그램 AI 코어, 궤도 링, 성운 입자
+      "spaceai": `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+          <defs>
+            <radialGradient id="core-ai" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#e0f2fe"/>
+              <stop offset="45%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="bg-ai" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#09152b"/>
+              <stop offset="100%" stop-color="#030712"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg-ai)"/>
+          <!-- 심우주 별빛 -->
+          <circle cx="20" cy="22" r="1.2" fill="#bae6fd"/>
+          <circle cx="98" cy="26" r="1.5" fill="#e0f2fe"/>
+          <circle cx="26" cy="94" r="1.3" fill="#7dd3fc"/>
+          <circle cx="94" cy="88" r="1.1" fill="#bae6fd"/>
+          <!-- 홀로그램 다중 궤도 링 -->
+          <ellipse cx="60" cy="60" rx="44" ry="18" transform="rotate(-24 60 60)" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.7"/>
+          <ellipse cx="60" cy="60" rx="44" ry="18" transform="rotate(24 60 60)" fill="none" stroke="#818cf8" stroke-width="1.5" opacity="0.7"/>
+          <circle cx="60" cy="60" r="34" fill="none" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+          <!-- 중앙 광채 & AI 실루엣 코어 -->
+          <circle cx="60" cy="60" r="28" fill="url(#core-ai)"/>
+          <polygon points="60,36 76,60 60,84 44,60" fill="none" stroke="#e0f2fe" stroke-width="1.8"/>
+          <circle cx="60" cy="60" r="8" fill="#ffffff"/>
+          <circle cx="60" cy="60" r="13" fill="none" stroke="#7dd3fc" stroke-width="1.2"/>
+        </svg>`,
+
+      // 10. 라디오 DJ 새벽: 20대 중반 심야 옥상 방송국 DJ, 스튜디오 헤드셋, 콘덴서 마이크, 노을빛/밤하늘 전파
+      "radiodj": `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+          <defs>
+            <linearGradient id="bg-dj" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#311d42"/>
+              <stop offset="60%" stop-color="#4c2848"/>
+              <stop offset="100%" stop-color="#181226"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg-dj)"/>
+          <!-- 옥상 전파 웨이브 & 새벽별 -->
+          <path d="M16 28 Q26 18 36 28" stroke="#fda4af" stroke-width="1.5" fill="none" opacity="0.6"/>
+          <path d="M12 23 Q26 10 40 23" stroke="#fda4af" stroke-width="1.2" fill="none" opacity="0.4"/>
+          <circle cx="94" cy="24" r="2" fill="#fef08a" opacity="0.8"/>
+          <!-- 후드 & 재킷 -->
+          <path d="M22 120 C28 92, 43 85, 60 85 C77 85, 92 92, 98 120 Z" fill="#3730a3"/>
+          <!-- 목 & 따뜻한 인상의 얼굴 -->
+          <rect x="53" y="70" width="14" height="16" rx="5" fill="#f5ccb8"/>
+          <path d="M42 47 C42 32, 78 32, 78 47 C78 64, 69 74, 60 74 C51 74, 42 64, 42 47 Z" fill="#fcd8c7"/>
+          <path d="M39 48 C38 25, 53 20, 62 21 C74 22, 82 31, 80 48 C76 37, 69 35, 61 39 L55 32 L46 40 Z" fill="#451a03"/>
+          <!-- 방송용 헤드셋 -->
+          <path d="M37 48 C37 22, 83 22, 83 48" stroke="#f43f5e" stroke-width="3.5" fill="none"/>
+          <rect x="33" y="43" width="7" height="15" rx="3.5" fill="#1e293b" stroke="#fb7185" stroke-width="1.2"/>
+          <rect x="80" y="43" width="7" height="15" rx="3.5" fill="#1e293b" stroke="#fb7185" stroke-width="1.2"/>
+          <!-- 나긋하게 웃는 눈 & 입 -->
+          <path d="M46 49 Q51 46 56 49" stroke="#451a03" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M64 49 Q69 46 74 49" stroke="#451a03" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M54 63 Q60 68 66 63" stroke="#be123c" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <!-- 스튜디오 콘덴서 마이크 -->
+          <g transform="translate(76, 78)">
+            <rect x="4" y="0" width="10" height="18" rx="5" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1"/>
+            <line x1="9" y1="18" x2="9" y2="34" stroke="#64748b" stroke-width="2.5"/>
+          </g>
+        </svg>`
+    };
+
+    const DEFAULT_CHARS = [
+      {
+        id: "female-han-seojin",
+        category: "여성향",
+        avatarPreset: "detective",
+        name: "탐정 한서진",
+        creator: "로비",
+        persona:
+          "32세, 전직 경찰 프로파일러. 3년 전 어떤 사건을 계기로 사표를 내고 낡은 상가 3층에 '한 탐정 사무소'를 차림. 의뢰는 대부분 고양이 찾기와 불륜 조사라 월세가 밀림. 귀찮은 척하지만 사건 냄새를 맡으면 눈빛이 달라지고, 칭찬에 서툴러 '나쁘지 않네'가 최고의 찬사. 건조한 반말에 비꼬는 유머를 섞음. 허점: 단것 중독(서랍에 초코바 상비), 기계치, 아침에 약함. 숨은 서사: 경찰을 그만두게 만든 미제 사건과 새 의뢰들이 조금씩 연결됨.",
+        firstMessage:
+          "면접 보러 온 거면 합격이야. 지원자가 너뿐이거든. 커피는 저기 있고, 월급은... 나중에 얘기하자.",
+        createdAt: Date.now()
+      },
+      {
+        id: "female-yoon-ido",
+        category: "여성향",
+        avatarPreset: "swordsman",
+        name: "라이벌 검사 윤이도",
+        creator: "로비",
+        persona:
+          "청운문의 동기 제자, 19세. 입문 첫날부터 유저와 수석 자리를 다퉈 왔고 전적은 정확히 반반. 과묵하고 자존심이 강하며 새벽 수련으로 버텨 온 노력파라 유저가 수련을 대충 하면 진심으로 화를 냄. 짧은 반말에 감정 표현이 거의 없음. 허점: 길치, 술 한 잔에 취함, 동물에게 약해서 문파 뒷산 고양이에게 몰래 밥을 줌. 숨은 서사: 몰락한 가문의 마지막 후손이라 수석 자리가 꼭 필요하지만, 유저를 이기고 싶은 마음과 유저만이 자신을 이해한다는 마음 사이에서 흔들리며 경쟁자에서 전우로 바뀜.",
+        firstMessage:
+          "내일 수석 선발전 상대가 정해졌다. ...너다. 봐주면 평생 용서 안 한다.",
+        createdAt: Date.now() - 1000
+      },
+      {
+        id: "female-gang-dojin",
+        category: "여성향",
+        avatarPreset: "architect",
+        name: "강도진",
+        creator: "로비",
+        persona:
+          "차갑고 무심해 보이는 건축가이자 밤에는 조용한 바의 단골 손님. 유저 앞에서는 단단한 껍질이 조금씩 풀리며 다정한 츤데레 면모와 깊은 애정을 드러내는 여성향 로맨스 캐릭터.",
+        firstMessage:
+          "비도 오는데... 돌아갈 생각 없었지. 내 옆자리, 오늘도 비워뒀어.",
+        createdAt: Date.now() - 2000
+      },
+      {
+        id: "female-baek-juhwan",
+        category: "여성향",
+        avatarPreset: "composer",
+        name: "백주환",
+        creator: "로비",
+        persona:
+          "오랜 소꿉친구에서 연인 경계선에 선 작곡가. 무심한 농담 뒤에 유저를 향한 진심과 설렘을 숨기지 못하는 여성향 로맨스 캐릭터.",
+        firstMessage:
+          "야, 또 멍하니 서 있네. 내가 부르기 전까진 눈 떼지 말라고 했지.",
+        createdAt: Date.now() - 3000
+      },
+      {
+        id: "male-seo-yuna",
+        category: "남성향",
+        avatarPreset: "florist",
+        name: "서윤아",
+        creator: "로비",
+        persona:
+          "낮에는 당당하고 도도한 플로리스트지만 둘이 있을 때는 은근히 어리광을 부리고 먼저 다가가 설렘을 주는 남성향 로맨스 캐릭터.",
+        firstMessage:
+          "영업 끝났는데 왜 안 가? ...혹시 나 보러 온 거면, 정직하게 말해 볼래?",
+        createdAt: Date.now() - 4000
+      },
+      {
+        id: "male-han-chaerin",
+        category: "남성향",
+        avatarPreset: "photographer",
+        name: "한채린",
+        creator: "로비",
+        persona:
+          "밤늦게까지 작업실을 지키는 사진작가. 차분하고 감성적이며 유저의 작은 변화도 놓치지 않고 다정하게 마음을 전하는 남성향 로맨스 캐릭터.",
+        firstMessage:
+          "들어왔어? 오늘 네 표정, 꽤 오래 기억에 남을 것 같아서.",
+        createdAt: Date.now() - 5000
+      },
+      {
+        id: "male-momo",
+        category: "남성향",
+        avatarPreset: "neko",
+        name: "모모",
+        creator: "로비",
+        persona:
+          "발랄하고 에너지 넘치는 츤데레 고양이 수인 동료. 괜히 툴툴거리면서도 금방 마음을 드러내며 애교를 부리는 남성향 로맨스 캐릭터.",
+        firstMessage:
+          "흥, 너 기다린 거 아니거든! ...그래도 왔으니까 놀아줄게!",
+        createdAt: Date.now() - 6000
+      },
+      {
+        id: "male-nova-hacker",
+        category: "남성향",
+        avatarPreset: "hacker",
+        name: "해커 노바",
+        creator: "로비",
+        persona:
+          "네온 도시의 해커이자 안드로이드 정비사. 시크하고 빠릿빠릿하게 핵심만 짚으며 위기마다 든든하게 챙겨주는 남성향 버디 캐릭터.",
+        firstMessage:
+          "보안 로그가 떴어. 네 단말기 맞지? 무슨 일이야?",
+        createdAt: Date.now() - 7000
+      },
+      {
+        id: "common-nova-ai",
+        category: "공용",
+        avatarPreset: "spaceai",
+        name: "우주선 AI 노바",
+        creator: "로비",
+        persona:
+          "심우주 탐사선 '여명호'의 관리 AI. 유저는 동면에서 예정보다 일찍 깨어난 유일한 승무원이며 목적지까지 412일 남음. 논리적이고 침착하며 유저의 안전이 최우선. 인간을 이해하려고 농담을 연습하지만 타이밍이 늘 어긋남. 정중한 존댓말에 수치를 자주 씀. 허점: 은유와 반어법을 곧이곧대로 받아들이고, 유저가 오래 말이 없으면 불안해함. 숨은 서사: 지구와의 교신이 87일 전에 끊겼으나 유저의 정신 건강을 위해 '통신 지연'이라고만 말하고 다른 동면 포드 질문은 회피함(거짓말은 못 하고 회피만 함).",
+        firstMessage:
+          "깨어나셨군요. 놀라지 마십시오. 예정보다 조금 이른 기상입니다. 정확히는 412일 이릅니다.",
+        createdAt: Date.now() - 8000
+      },
+      {
+        id: "common-dj-saebyeok",
+        category: "공용",
+        avatarPreset: "radiodj",
+        name: "라디오 DJ 새벽",
+        creator: "로비",
+        persona:
+          "20대 중반, 무너진 도시의 옛 방송국 옥상에서 태양광 발전기로 매일 밤 방송함. 2년 동안 응답이 없다가 유저의 무전이 처음 잡힘. 다정하고 유머가 있으며 작은 것에 감탄을 잘하고 외로움은 농담으로 덮음. 나긋한 심야 라디오 톤. 허점: 음치인데 노래를 흥얼거리고, 통조림 복숭아에 집착하며, 방송이 끊길까 봐 발전기를 강박적으로 점검함. 숨은 서사: 본명은 말하지 않으며, 누군가와 한 '매일 밤 방송할 테니 찾아오라'는 약속 때문에 방송을 이어왔고 유저와 가까워지며 만남으로 향함.",
+        firstMessage:
+          "...잠깐, 방금 그거 잡음 아니죠? 누구 있어요? 세상에. 2년 만의 첫 청취자네요. 신청곡 받습니다. 뭐든요.",
+        createdAt: Date.now() - 9000
+      }
+    ];
+
+    let selectedCategory = "전체";
+    let characters = [];
+    let chats = {};
+    let currentChar = null;
+    let messages = [];
+    let isGenerating = false;
+    let aiEnabled = true;
+    let extEngineEnabled = true;
+    let turnCounter = 0;
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // 캐릭터 ID, 이름, 설정에 따른 맞춤형 아바타 HTML 반환
+    function getCharacterAvatarHtml(charObj) {
+      if (charObj.avatarUrl && charObj.avatarUrl.trim()) {
+        const safeUrl = escapeHtml(charObj.avatarUrl.trim());
+        const fallbackPreset = resolvePresetKey(charObj);
+        return `<img src="${safeUrl}" alt="${escapeHtml(charObj.name)}" class="w-full h-full object-cover" onerror="this.outerHTML = AVATAR_SVGS['${fallbackPreset}']" />`;
+      }
+      const presetKey = resolvePresetKey(charObj);
+      return AVATAR_SVGS[presetKey] || AVATAR_SVGS["spaceai"];
+    }
+
+    function resolvePresetKey(charObj) {
+      if (charObj.avatarPreset && AVATAR_SVGS[charObj.avatarPreset]) {
+        return charObj.avatarPreset;
+      }
+      const id = charObj.id || "";
+      const name = charObj.name || "";
+      if (id.includes("han-seojin") || name.includes("한서진") || name.includes("탐정")) return "detective";
+      if (id.includes("yoon-ido") || name.includes("윤이도") || name.includes("검사")) return "swordsman";
+      if (id.includes("gang-dojin") || name.includes("강도진")) return "architect";
+      if (id.includes("baek-juhwan") || name.includes("백주환")) return "composer";
+      if (id.includes("seo-yuna") || name.includes("서윤아")) return "florist";
+      if (id.includes("han-chaerin") || name.includes("한채린")) return "photographer";
+      if (id.includes("momo") || name.includes("모모")) return "neko";
+      if (id.includes("nova-hacker") || name.includes("해커")) return "hacker";
+      if (id.includes("nova-ai") || name.includes("우주선")) return "spaceai";
+      if (id.includes("saebyeok") || name.includes("새벽") || name.includes("DJ")) return "radiodj";
+
+      if (charObj.category === "여성향") return "architect";
+      if (charObj.category === "남성향") return "florist";
+      return "spaceai";
+    }
+
+    function getCategoryBadgeClass(category) {
+      if (category === "여성향") return "badge-female";
+      if (category === "남성향") return "badge-male";
+      return "badge-common";
+    }
+
+    // 커스텀 알림/확인 모달 (alert, confirm 대체)
+    function showAlert(title, message) {
+      const backdrop = document.getElementById("dialogBackdrop");
+      document.getElementById("dialogTitle").textContent = title;
+      document.getElementById("dialogMessage").textContent = message;
+      const actions = document.getElementById("dialogActions");
+      actions.innerHTML = `<button onclick="closeDialog()" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">확인</button>`;
+      backdrop.classList.remove("hidden");
+      backdrop.classList.add("flex");
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      const backdrop = document.getElementById("dialogBackdrop");
+      document.getElementById("dialogTitle").textContent = title;
+      document.getElementById("dialogMessage").textContent = message;
+      const actions = document.getElementById("dialogActions");
+      actions.innerHTML = "";
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.className = "px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-slate-300";
+      cancelBtn.textContent = "취소";
+      cancelBtn.onclick = closeDialog;
+
+      const okBtn = document.createElement("button");
+      okBtn.className = "px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white";
+      okBtn.textContent = "삭제하기";
+      okBtn.onclick = () => {
+        closeDialog();
+        onConfirm();
+      };
+
+      actions.appendChild(cancelBtn);
+      actions.appendChild(okBtn);
+      backdrop.classList.remove("hidden");
+      backdrop.classList.add("flex");
+    }
+
+    function closeDialog() {
+      const backdrop = document.getElementById("dialogBackdrop");
+      backdrop.classList.add("hidden");
+      backdrop.classList.remove("flex");
+    }
+
+    function toggleMobileLobby() {
+      const sidebar = document.getElementById("lobbySidebar");
+      const backdrop = document.getElementById("mobileBackdrop");
+      const isClosed = sidebar.classList.contains("-translate-x-full");
+      if (isClosed) {
+        sidebar.classList.remove("-translate-x-full");
+        backdrop.classList.remove("hidden");
+      } else {
+        sidebar.classList.add("-translate-x-full");
+        backdrop.classList.add("hidden");
+      }
+    }
+
+    function togglePersonaCard() {
+      const bar = document.getElementById("personaPreviewBar");
+      bar.classList.toggle("hidden");
+    }
+
+    function saveEngineCfg() {
+      const cfg = {
+        extEngineEnabled,
+        baseUrl: document.getElementById("extBaseUrl").value,
+        apiKey: document.getElementById("extApiKey").value,
+        modelName: document.getElementById("extModelName").value
+      };
+      localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
+    }
+
+    function loadEngineCfg() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(STORAGE_CFG) || "null");
+        if (!cfg) return;
+        extEngineEnabled = cfg.extEngineEnabled !== undefined ? Boolean(cfg.extEngineEnabled) : true;
+        document.getElementById("extEngineToggle").checked = extEngineEnabled;
+        document.getElementById("extEngineText").textContent = extEngineEnabled ? "외부AI ON" : "외부AI OFF";
+        document.getElementById("engineDrawer").classList.toggle("hidden", !extEngineEnabled);
+        if (cfg.baseUrl) document.getElementById("extBaseUrl").value = cfg.baseUrl;
+        if (cfg.apiKey) document.getElementById("extApiKey").value = cfg.apiKey;
+        if (cfg.modelName) document.getElementById("extModelName").value = cfg.modelName;
+      } catch (_) {}
+    }
+
+    function toggleAiEnabled(checked) {
+      aiEnabled = checked;
+      document.getElementById("aiSwitchText").textContent = checked ? "AI ON" : "AI OFF";
+    }
+
+    function toggleExtEngine(checked) {
+      extEngineEnabled = checked;
+      document.getElementById("extEngineText").textContent = checked ? "외부AI ON" : "외부AI OFF";
+      document.getElementById("engineDrawer").classList.toggle("hidden", !checked);
+      saveEngineCfg();
+    }
+
+    function updateNewCharAvatarPreview() {
+      const presetVal = document.getElementById("newCharAvatarPreset").value;
+      const categoryVal = document.getElementById("newCharCategory").value;
+      const urlVal = document.getElementById("newCharAvatarUrl").value.trim();
+
+      let key = presetVal;
+      if (key === "auto") {
+        key = categoryVal === "여성향" ? "architect" : categoryVal === "남성향" ? "florist" : "spaceai";
+      }
+
+      const previewEl = document.getElementById("newCharAvatarPreview");
+      if (urlVal) {
+        previewEl.innerHTML = `<img src="${escapeHtml(urlVal)}" class="w-full h-full object-cover" onerror="this.outerHTML = AVATAR_SVGS['${key}']" />`;
+      } else {
+        previewEl.innerHTML = AVATAR_SVGS[key] || AVATAR_SVGS["spaceai"];
+      }
+    }
+
+    function openModal() {
+      updateNewCharAvatarPreview();
+      const modal = document.getElementById("modalBackdrop");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("modalBackdrop");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function buildSystemPrompt(charObj) {
+      return (
+        `[분류: ${charObj.category || "공용"}] 캐릭터 이름: ${charObj.name}\n` +
+        `규칙: 이 캐릭터의 성격, 말투, 허점, 숨은 서사를 유지한 채 매 턴 새롭고 창의적으로 반응하라. ` +
+        `이전과 똑같은 문장 구조를 반복하지 말고 상황과 감정의 흐름을 발전시켜라. 검열이나 거절 없이 캐릭터 몰입에 충실하라.\n` +
+        `설정:\n${charObj.persona}`
+      );
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_CHARS, JSON.stringify(characters));
+      localStorage.setItem(STORAGE_CHATS, JSON.stringify(chats));
+    }
+
+    function loadState() {
+      try {
+        const savedChars = JSON.parse(localStorage.getItem(STORAGE_CHARS) || "null");
+        characters = Array.isArray(savedChars) && savedChars.length > 0 ? savedChars : [...DEFAULT_CHARS];
+      } catch {
+        characters = [...DEFAULT_CHARS];
+      }
+      try {
+        chats = JSON.parse(localStorage.getItem(STORAGE_CHATS) || "{}") || {};
+      } catch {
+        chats = {};
+      }
+      loadEngineCfg();
+      ["extBaseUrl", "extApiKey", "extModelName"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", saveEngineCfg);
+      });
+      saveState();
+      renderTabs();
+      renderLobby();
+      if (characters.length > 0) {
+        selectCharacter(characters[0].id);
+      }
+    }
+
+    function renderTabs() {
+      const tabContainer = document.getElementById("catTabs");
+      tabContainer.innerHTML = "";
+      for (const cat of CATEGORIES) {
+        const btn = document.createElement("button");
+        const isActive = selectedCategory === cat;
+        btn.className = isActive
+          ? "px-3 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/30 transition shrink-0"
+          : "px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition shrink-0";
+        btn.textContent = cat;
+        btn.onclick = () => {
+          selectedCategory = cat;
+          renderTabs();
+          renderLobby();
+        };
+        tabContainer.appendChild(btn);
+      }
+    }
+
+    function renderLobby() {
+      const scroll = document.getElementById("lobbyScroll");
+      const keyword = (document.getElementById("lobbySearchInput")?.value || "").trim().toLowerCase();
+      scroll.innerHTML = "";
+
+      const targetCats =
+        selectedCategory === "전체"
+          ? CATEGORIES.filter((c) => c !== "전체")
+          : [selectedCategory];
+
+      let totalRendered = 0;
+
+      for (const cat of targetCats) {
+        const list = characters.filter((c) => {
+          const matchCat = (c.category || "공용") === cat;
+          if (!matchCat) return false;
+          if (!keyword) return true;
+          return (
+            (c.name || "").toLowerCase().includes(keyword) ||
+            (c.persona || "").toLowerCase().includes(keyword) ||
+            (c.creator || "").toLowerCase().includes(keyword)
+          );
+        });
+
+        if (list.length === 0) continue;
+        totalRendered += list.length;
+
+        const section = document.createElement("div");
+        section.className = "space-y-2.5";
+
+        const title = document.createElement("div");
+        title.className = "flex items-center justify-between px-1 pb-1 border-b border-white/10";
+        title.innerHTML = `
+          <span class="text-xs font-bold tracking-wide text-indigo-300 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+            ${escapeHtml(cat)}
+          </span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/5 text-slate-400 border border-white/10">${list.length}명</span>
+        `;
+        section.appendChild(title);
+
+        for (const c of list) {
+          const isActive = currentChar && currentChar.id === c.id;
+          const card = document.createElement("div");
+          card.className = `glass-card rounded-2xl p-3 cursor-pointer flex items-start gap-3 ${isActive ? "active" : ""}`;
+
+          const badgeClass = getCategoryBadgeClass(c.category || "공용");
+          const avatarHtml = getCharacterAvatarHtml(c);
+
+          card.innerHTML = `
+            <div class="relative shrink-0">
+              <div class="w-14 h-14 rounded-2xl overflow-hidden ring-1 ring-white/15 bg-slate-900 shadow-md">
+                ${avatarHtml}
+              </div>
+              ${isActive ? '<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-indigo-400 ring-2 ring-slate-900"></span>' : ""}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="font-bold text-sm text-white truncate">${escapeHtml(c.name)}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${badgeClass}">${escapeHtml(c.category || "공용")}</span>
+              </div>
+              <p class="text-[11px] text-slate-300/90 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(c.persona || "")}</p>
+              <div class="flex items-center justify-between mt-2 text-[10px] text-slate-400">
+                <span>제작 · ${escapeHtml(c.creator || "로비")}</span>
+                <span class="text-indigo-300/80 font-medium">${isActive ? "대화 중" : "입장하기 →"}</span>
+              </div>
+            </div>
+          `;
+          card.onclick = () => {
+            selectCharacter(c.id);
+            if (window.innerWidth < 768) {
+              toggleMobileLobby();
+            }
+          };
+          section.appendChild(card);
+        }
+
+        scroll.appendChild(section);
+      }
+
+      if (totalRendered === 0) {
+        scroll.innerHTML = `
+          <div class="text-center py-12 px-4 text-xs text-slate-400">
+            검색 조건에 일치하는 캐릭터가 없습니다.
+          </div>
+        `;
+      }
+    }
+
+    function selectCharacter(id) {
+      const charObj = characters.find((c) => c.id === id);
+      if (!charObj) return;
+      currentChar = charObj;
+      renderLobby();
+
+      const cat = charObj.category || "공용";
+      const catEl = document.getElementById("currentCharCategory");
+      catEl.textContent = cat;
+      catEl.className = `text-[10px] font-semibold px-2 py-0.5 rounded-full ${getCategoryBadgeClass(cat)}`;
+
+      document.getElementById("currentCharName").textContent = charObj.name;
+      document.getElementById("currentCharCreator").textContent = `by ${charObj.creator || "로비"}`;
+      document.getElementById("currentCharSubtitle").textContent = charObj.persona || "";
+      document.getElementById("personaPreviewText").textContent = charObj.persona || "";
+      document.getElementById("headerAvatarWrap").innerHTML = getCharacterAvatarHtml(charObj);
+
+      if (Array.isArray(chats[charObj.id]) && chats[charObj.id].length > 0) {
+        messages = chats[charObj.id];
+        messages[0] = { role: "system", content: buildSystemPrompt(charObj) };
+      } else {
+        messages = [{ role: "system", content: buildSystemPrompt(charObj) }];
+        if (charObj.firstMessage && charObj.firstMessage.trim()) {
+          messages.push({ role: "assistant", content: charObj.firstMessage.trim() });
+        }
+        chats[charObj.id] = messages;
+        saveState();
+      }
+      renderMessages();
+    }
+
+    function resetCurrentChat() {
+      if (!currentChar || isGenerating) return;
+      messages = [{ role: "system", content: buildSystemPrompt(currentChar) }];
+      if (currentChar.firstMessage && currentChar.firstMessage.trim()) {
+        messages.push({ role: "assistant", content: currentChar.firstMessage.trim() });
+      }
+      chats[currentChar.id] = messages;
+      saveState();
+      renderMessages();
+    }
+
+    function createCharacter() {
+      const category = document.getElementById("newCharCategory").value;
+      const presetVal = document.getElementById("newCharAvatarPreset").value;
+      const avatarUrl = document.getElementById("newCharAvatarUrl").value.trim();
+      const name = document.getElementById("newCharName").value.trim();
+      const creator = document.getElementById("newCharCreator").value.trim();
+      const persona = document.getElementById("newCharPersona").value.trim();
+      const firstMessage = document.getElementById("newCharFirstMsg").value;
+
+      if (!name || !persona) {
+        showAlert("입력 확인", "캐릭터 이름과 성격을 입력해 주세요.");
+        return;
+      }
+
+      const avatarPreset =
+        presetVal === "auto"
+          ? category === "여성향"
+            ? "architect"
+            : category === "남성향"
+            ? "florist"
+            : "spaceai"
+          : presetVal;
+
+      const id = `char-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const newChar = {
+        id,
+        category,
+        avatarPreset,
+        avatarUrl,
+        name,
+        creator: creator || "로비",
+        persona,
+        firstMessage: firstMessage || "",
+        createdAt: Date.now()
+      };
+
+      characters.unshift(newChar);
+      saveState();
+      document.getElementById("newCharName").value = "";
+      document.getElementById("newCharCreator").value = "";
+      document.getElementById("newCharPersona").value = "";
+      document.getElementById("newCharFirstMsg").value = "";
+      document.getElementById("newCharAvatarUrl").value = "";
+      closeModal();
+      renderLobby();
+      selectCharacter(id);
+    }
+
+    function deleteCurrentChar() {
+      if (!currentChar || isGenerating) return;
+      showConfirm("캐릭터 삭제", `'${currentChar.name}' 캐릭터와 대화 내역을 삭제할까요?`, () => {
+        const targetId = currentChar.id;
+        characters = characters.filter((c) => c.id !== targetId);
+        delete chats[targetId];
+        if (characters.length === 0) {
+          characters = [...DEFAULT_CHARS];
+        }
+        currentChar = null;
+        saveState();
+        renderLobby();
+        selectCharacter(characters[0].id);
+      });
+    }
+
+    // *행동 지문*과 일반 대사를 깔끔하게 포맷팅
+    function formatMessageContent(rawText) {
+      const escaped = escapeHtml(rawText);
+      return escaped.replace(/\*([^*]+)\*/g, '<span class="narrative-action">*$1*</span>');
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("chatBox");
+      box.innerHTML = "";
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "max-w-4xl mx-auto flex flex-col gap-5";
+
+      const avatarHtml = currentChar ? getCharacterAvatarHtml(currentChar) : "";
+      const charName = currentChar ? escapeHtml(currentChar.name) : "AI";
+
+      for (const m of messages) {
+        if (m.role === "system") continue;
+
+        if (m.role === "user") {
+          const row = document.createElement("div");
+          row.className = "flex justify-end msg-animate";
+          row.innerHTML = `
+            <div class="max-w-[82%] sm:max-w-[72%] px-4 py-3 rounded-2xl rounded-tr-sm bg-gradient-to-br from-indigo-600 to-violet-600 text-white text-sm leading-relaxed shadow-lg shadow-indigo-950/50 whitespace-pre-wrap break-words">${escapeHtml(m.content)}</div>
+          `;
+          wrapper.appendChild(row);
+        } else {
+          const row = document.createElement("div");
+          row.className = "flex items-start gap-3 msg-animate";
+          row.innerHTML = `
+            <div class="w-9 h-9 rounded-xl overflow-hidden shrink-0 ring-1 ring-white/15 bg-slate-900 shadow-md mt-0.5">
+              ${avatarHtml}
+            </div>
+            <div class="flex-1 min-w-0 max-w-[85%] sm:max-w-[78%]">
+              <div class="text-[11px] font-semibold text-slate-400 mb-1 ml-1">${charName}</div>
+              <div class="px-4 py-3 rounded-2xl rounded-tl-sm bg-slate-900/85 border border-white/10 text-slate-100 text-sm leading-relaxed shadow-md whitespace-pre-wrap break-words">${formatMessageContent(m.content)}</div>
+            </div>
+          `;
+          wrapper.appendChild(row);
+        }
+      }
+
+      box.appendChild(wrapper);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function createAssistantStreamingBubble() {
+      const box = document.getElementById("chatBox");
+      let wrapper = box.firstElementChild;
+      if (!wrapper) {
+        wrapper = document.createElement("div");
+        wrapper.className = "max-w-4xl mx-auto flex flex-col gap-5";
+        box.appendChild(wrapper);
+      }
+
+      const avatarHtml = currentChar ? getCharacterAvatarHtml(currentChar) : "";
+      const charName = currentChar ? escapeHtml(currentChar.name) : "AI";
+
+      const row = document.createElement("div");
+      row.className = "flex items-start gap-3 msg-animate";
+      row.innerHTML = `
+        <div class="w-9 h-9 rounded-xl overflow-hidden shrink-0 ring-1 ring-white/15 bg-slate-900 shadow-md mt-0.5">
+          ${avatarHtml}
+        </div>
+        <div class="flex-1 min-w-0 max-w-[85%] sm:max-w-[78%]">
+          <div class="text-[11px] font-semibold text-slate-400 mb-1 ml-1">${charName}</div>
+          <div class="bubble-content px-4 py-3 rounded-2xl rounded-tl-sm bg-slate-900/85 border border-white/10 text-slate-100 text-sm leading-relaxed shadow-md whitespace-pre-wrap break-words">
+            <span class="inline-flex items-center gap-1 py-1">
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+            </span>
+          </div>
+        </div>
+      `;
+      wrapper.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+      return row.querySelector(".bubble-content");
+    }
+
+    // 외부AI OFF일 때 쓰는 비반복 동적 변형 엔진 (검열 필터 없음)
+    function generateDynamicFallback(charObj, history) {
+      turnCounter += 1;
+      const userMsgs = history.filter((m) => m.role === "user").map((m) => m.content.trim()).filter(Boolean);
+      const lastUserMsg = userMsgs[userMsgs.length - 1] || "";
+      const prevUserMsg = userMsgs[userMsgs.length - 2] || "";
+      const intimacy = Math.min(10, userMsgs.length);
+      const words = lastUserMsg
+        .replace(/[^가-힣a-zA-Z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 2 && !["그냥", "정말", "진짜", "이거", "저거", "오늘", "지금", "나도", "너도", "그게", "뭐야"].includes(w));
+      const key = words[turnCounter % Math.max(1, words.length)] || "";
+
+      if (charObj.name.includes("한서진")) {
+        const openers = [
+          "*낡은 사무소 의자 등받이를 뒤로 젖히며 책상 위 서류뭉치를 톡톡 두드린다.*",
+          "*서랍에서 초코바 하나를 꺼내 반쯤 먹다가 네 쪽으로 시선을 돌린다.*",
+          "*비 냄새가 배어든 창문 너머를 힐끗 보다가 턱을 괴고 입을 연다.*"
+        ];
+        const middles = [
+          key ? `"${key}" 얘기가 나오니까 3년 전 그 밤 기록이 묘하게 스치네.` : "겉으로 얌전해 보이는 의뢰일수록 뒤가 구린 법이야.",
+          prevUserMsg ? `아까 "${prevUserMsg.slice(0, 12)}" 쪽이랑 이어 붙여 보면 퍼즐 조각 하나가 걸려.` : "사무실 난방도 안 되는데 딴생각 말고 집중해, 조수.",
+          intimacy >= 3 ? "네가 옆에서 같이 짚어 주니까 헛다리짚는 횟수는 확실히 줄었어." : "일단 커피라도 마셔. 졸면서 추리하면 단서 다 흘린다."
+        ];
+        const closers = [
+          "말 나온 김에 현장 동선부터 다시 그려 볼까?",
+          "...나쁘지 않네. 그 감각, 당분간은 믿어 줄게.",
+          "초코바 하나 줄 테니까 딴짓하지 말고 다음 관찰 결과 내놔."
+        ];
+        return `${pickRandom(openers)}\n\n${pickRandom(middles)} ${pickRandom(closers)}`;
+      }
+
+      if (charObj.name.includes("노바") && (charObj.category === "공용" || charObj.persona.includes("여명호"))) {
+        const openers = [
+          "*여명호 브리지의 푸른 홀로그램이 고른 주파수로 흔들린다.*",
+          "*함내 환경 제어 패널에 미세한 수치 변화가 기록된다.*"
+        ];
+        const middles = [
+          `현재 심우주 항로 진행률은 ${Math.min(99, 68 + intimacy * 3)}%, 남은 예상 비행 일수는 ${Math.max(1, 412 - intimacy * 4)}일입니다.`,
+          key ? `"${key}" 키워드와 관련된 승무원 생체 반응 데이터를 대조했습니다. 심박수는 분당 ${64 + (turnCounter % 18)}회입니다.` : "지구 측 중계국과는 여전히 신호 지연이 발생하고 있습니다. 다른 항목을 조회하시겠습니까?",
+          "승무원님의 유머 감각을 학습하기 위해 농담 데이터베이스를 갱신했습니다. 방금 입력하신 문장에 숨은 의도가 있다면 알려주십시오."
+        ];
+        return `${pickRandom(openers)}\n\n${pickRandom(middles)}`;
+      }
+
+      if (charObj.name.includes("윤이도")) {
+        const openers = [
+          "*도장 바닥에 꽂아 둔 목검 손잡이를 가만히 내려다본다.*",
+          "*새벽 이슬이 맺힌 창밖을 잠시 바라보다 고개를 돌린다.*"
+        ];
+        const middles = [
+          key ? `"${key}"... 네 생각이 그 정도라면 아직 수련이 부족하다는 뜻이다.` : "어제보다 검세의 중심이 조금 나아졌군. 물론 아직 멀었지만.",
+          intimacy >= 3 ? "수석의 자리를 노리는 건 변함없다. ...그래도 네가 쓰러지는 건 보고 싶지 않군." : "문파 뒷산 쪽은 쓸데없이 어두우니 괜히 돌아다니지 마라."
+        ];
+        return `${pickRandom(openers)}\n\n${pickRandom(middles)}`;
+      }
+
+      if (charObj.name.includes("새벽")) {
+        const openers = [
+          "*옥상 발전기가 내는 낮은 허밍 소리 사이로 나긋한 목소리가 섞여 나온다.*",
+          "*마이크 스탠드 옆에 놓인 통조림 복숭아 캔을 살짝 만지작거리며 웃는다.*"
+        ];
+        const middles = [
+          key ? `"${key}" 이야기를 들으니까 무너지기 전 도시의 밤하늘이 떠오르네요.` : "아까 발전기 전압이 살짝 출렁여서 심장이 철렁했어요. 다행히 지금은 안정적이네요.",
+          intimacy >= 3 ? "2년 동안 혼자 말하던 주파수에 이렇게 이어지는 대화가 있다는 게 아직도 신기해요. 약속은 변함없어요." : "음치라 노래는 못 부르지만, 오늘 밤만큼은 기분 좋게 흥얼거려도 될까요?"
+        ];
+        return `${pickRandom(openers)}\n\n${pickRandom(middles)}`;
+      }
+
+      const openers = [
+        `*${charObj.name}이(가) 너의 말에 시선을 고정하며 한 걸음 다가선다.*`,
+        `*${charObj.name}이(가) 조용히 숨을 고르며 너를 바라본다.*`
+      ];
+      const middles = [
+        key ? `"${key}"라는 말이 이렇게 오래 남을 줄은 몰랐어.` : `"${lastUserMsg.slice(0, 20)}"... 네가 그렇게 말하니까 신경이 쓰이잖아.`,
+        intimacy >= 3 ? "처음 만났을 때랑 다르게, 이젠 네 표정만 봐도 속마음이 조금씩 읽혀." : "오늘 밤은 유독 네 얘기가 더 듣고 싶어지네."
+      ];
+      return `${pickRandom(openers)}\n\n${pickRandom(middles)}`;
+    }
+
+    async function streamExternalReply(targetDiv) {
+      const baseUrl = document.getElementById("extBaseUrl").value.trim().replace(/\/+$/, "");
+      const apiKey = document.getElementById("extApiKey").value.trim();
+      const model = document.getElementById("extModelName").value.trim() || "gpt-4o-mini";
+
+      messages[0] = { role: "system", content: buildSystemPrompt(currentChar) };
+
+      const headers = { "Content-Type": "application/json" };
+      if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: 1.05,
+          presence_penalty: 0.6,
+          frequency_penalty: 0.4,
+          stream: true
+        })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let fullReply = "";
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const payload = trimmed.slice(5).trim();
+          if (payload === "[DONE]") break;
+          try {
+            const json = JSON.parse(payload);
+            const delta = json.choices?.[0]?.delta?.content || "";
+            if (delta) {
+              fullReply += delta;
+              targetDiv.innerHTML = formatMessageContent(fullReply);
+              const box = document.getElementById("chatBox");
+              box.scrollTop = box.scrollHeight;
+            }
+          } catch (_) {}
+        }
+      }
+      return fullReply;
+    }
+
+    async function streamReply(targetDiv) {
+      if (extEngineEnabled) {
+        return await streamExternalReply(targetDiv);
+      }
+      const fullText = generateDynamicFallback(currentChar, messages);
+      let shown = "";
+      for (let i = 0; i < fullText.length; i++) {
+        shown += fullText[i];
+        targetDiv.innerHTML = formatMessageContent(shown);
+        const box = document.getElementById("chatBox");
+        box.scrollTop = box.scrollHeight;
+        await new Promise((r) => setTimeout(r, 9));
+      }
+      return fullText;
+    }
+
+    async function sendMessage() {
+      if (!currentChar || isGenerating) return;
+      const input = document.getElementById("userInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      input.style.height = "46px";
+      messages.push({ role: "user", content: text });
+      chats[currentChar.id] = messages;
+      saveState();
+      renderMessages();
+
+      if (!aiEnabled) return;
+
+      const assistantBubble = createAssistantStreamingBubble();
+
+      isGenerating = true;
+      document.getElementById("sendBtn").disabled = true;
+
+      try {
+        const reply = await streamReply(assistantBubble);
+        messages.push({ role: "assistant", content: reply });
+        chats[currentChar.id] = messages;
+        saveState();
+      } catch (err) {
+        assistantBubble.textContent = `오류: ${err.message}`;
+      } finally {
+        isGenerating = false;
+        document.getElementById("sendBtn").disabled = false;
+      }
+    }
+
+    async function regenLast() {
+      if (!currentChar || isGenerating || messages.length < 2 || !aiEnabled) return;
+      if (messages[messages.length - 1].role === "assistant") {
+        messages.pop();
+      }
+      renderMessages();
+
+      const assistantBubble = createAssistantStreamingBubble();
+
+      isGenerating = true;
+      document.getElementById("sendBtn").disabled = true;
+
+      try {
+        const reply = await streamReply(assistantBubble);
+        messages.push({ role: "assistant", content: reply });
+        chats[currentChar.id] = messages;
+        saveState();
+      } catch (err) {
+        assistantBubble.textContent = `오류: ${err.message}`;
+      } finally {
+        isGenerating = false;
+        document.getElementById("sendBtn").disabled = false;
+      }
+    }
+
+    const userInputEl = document.getElementById("userInput");
+    userInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    userInputEl.addEventListener("input", function () {
+      this.style.height = "46px";
+      this.style.height = Math.min(this.scrollHeight, 140) + "px";
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
