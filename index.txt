@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ZETA PUBLIC · 30인 로비 & 캐릭터 대량 추가 AI 라운지</title>
+  <style>
+    :root { --bg:#080b12; --panel:rgba(16,22,35,0.95); --card:rgba(25,33,50,0.9); --card-on:rgba(39,60,108,0.96); --line:rgba(255,255,255,0.1); --txt:#f3f6fc; --sub:#94a3b8; --pri:#3b82f6; --ok:#10b981; --hot:#e11d48; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",sans-serif; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; background:radial-gradient(circle at 15% 15%,#17213a 0%,#080b12 58%,#05070c 100%); color:var(--txt); display:flex; height:100dvh; overflow:hidden; }
+    body.freemode-bg { background:radial-gradient(circle at 20% 15%,#2b1222 0%,#0b0812 60%,#050509 100%); }
+
+    .lobby-panel { width:360px; min-width:305px; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; z-index:25; transition:transform .25s ease; }
+    .lobby-header { padding:13px 14px; border-bottom:1px solid var(--line); background:rgba(11,15,26,0.88); }
+    .top-row { display:flex; justify-content:space-between; align-items:center; gap:5px; }
+    .brand { margin:0; font-size:15px; font-weight:800; display:flex; align-items:center; gap:6px; }
+    .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); box-shadow:0 0 10px var(--ok); }
+    .count-pill { font-size:10px; padding:2px 6px; border-radius:999px; background:rgba(59,130,246,0.2); color:#93c5fd; font-weight:700; }
+    .lobby-sub { font-size:11px; color:var(--sub); margin-top:5px; display:flex; justify-content:space-between; align-items:center; }
+    .search-input { margin-top:8px; width:100%; background:rgba(9,12,20,0.9); border:1px solid var(--line); border-radius:10px; padding:8px 11px; color:var(--txt); font-size:12px; }
+    .cat-tabs { display:flex; gap:6px; padding:9px 13px; border-bottom:1px solid var(--line); overflow-x:auto; }
+    .cat-tab { background:rgba(28,37,56,0.8); color:#cbd5e1; border:1px solid var(--line); border-radius:999px; padding:5px 11px; font-size:12px; font-weight:600; cursor:pointer; }
+    .cat-tab.active { background:var(--pri); border-color:#60a5fa; color:#fff; }
+    .lobby-scroll { flex:1; overflow-y:auto; padding:12px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; align-content:start; }
+    .char-card { border-radius:13px; background:var(--card); border:1px solid var(--line); overflow:hidden; cursor:pointer; display:flex; flex-direction:column; transition:transform .14s,border-color .14s; }
+    .char-card:hover { transform:translateY(-2px); border-color:rgba(96,165,250,0.6); }
+    .char-card.active { background:var(--card-on); border-color:#60a5fa; box-shadow:0 0 0 1px #60a5fa; }
+    .poster-box { position:relative; width:100%; aspect-ratio:3/3.3; overflow:hidden; background:#141b2d; }
+    .poster-box img { width:100%; height:100%; object-fit:cover; display:block; }
+    .poster-fb { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px; text-align:center; }
+    .poster-init { width:42px; height:42px; border-radius:50%; background:rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:800; color:#fff; border:1px solid rgba(255,255,255,0.25); }
+    .p-badge { position:absolute; top:7px; left:7px; font-size:10px; font-weight:700; padding:2px 7px; border-radius:999px; background:rgba(9,12,20,0.78); color:#e2e8f0; }
+    .p-stage { position:absolute; bottom:7px; left:7px; font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:rgba(9,12,20,0.82); border:1px solid rgba(255,255,255,0.18); }
+    .p-photo { position:absolute; top:7px; right:7px; font-size:10px; padding:2px 7px; border-radius:999px; background:rgba(15,23,42,0.85); color:#93c5fd; border:1px solid rgba(147,197,253,0.35); }
+    .card-body { padding:8px 9px 10px; display:flex; flex-direction:column; gap:3px; }
+    .card-name { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .card-trait { font-size:11px; color:var(--sub); line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+
+    .chat-panel { flex:1; display:flex; flex-direction:column; min-width:0; }
+    .chat-header { padding:10px 14px; border-bottom:1px solid var(--line); background:rgba(12,17,28,0.92); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .header-left { display:flex; align-items:center; gap:9px; min-width:0; }
+    .mobile-btn { display:none; }
+    .avatar-circle { width:40px; height:40px; border-radius:50%; overflow:hidden; flex-shrink:0; border:2px solid rgba(96,165,250,0.55); display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; cursor:pointer; }
+    .avatar-circle img { width:100%; height:100%; object-fit:cover; }
+    .title-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .char-tag { font-size:10px; padding:2px 8px; border-radius:999px; background:rgba(59,130,246,0.2); color:#93c5fd; font-weight:700; }
+    .ai-live-tag { font-size:10px; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.18); color:#6ee7b7; border:1px solid rgba(16,185,129,0.4); font-weight:700; }
+    .free-pill { display:none; font-size:10px; padding:2px 8px; border-radius:999px; background:rgba(225,29,72,0.28); color:#fda4af; border:1px solid #f43f5e; font-weight:800; }
+    .free-pill.on { display:inline-block; }
+    .sub-line { font-size:11px; color:var(--sub); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:330px; }
+    .header-actions { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+
+    .attitude-bar { padding:8px 14px; background:rgba(14,20,34,0.95); border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:6px; }
+    .att-top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .att-steps { display:flex; gap:5px; flex-wrap:wrap; align-items:center; }
+    .att-btn { background:rgba(28,37,56,0.75); color:#94a3b8; border:1px solid var(--line); border-radius:8px; padding:5px 10px; font-size:11px; font-weight:700; cursor:pointer; transition:.15s; }
+    .att-btn.active[data-lv="1"] { background:rgba(239,68,68,0.24); border-color:#ef4444; color:#fca5a5; }
+    .att-btn.active[data-lv="2"] { background:rgba(249,115,22,0.24); border-color:#f97316; color:#fdba74; }
+    .att-btn.active[data-lv="3"] { background:rgba(148,163,184,0.24); border-color:#cbd5e1; color:#f8fafc; }
+    .att-btn.active[data-lv="4"] { background:rgba(59,130,246,0.26); border-color:#3b82f6; color:#93c5fd; }
+    .att-btn.active[data-lv="5"] { background:rgba(236,72,153,0.26); border-color:#ec4899; color:#f9a8d4; }
+    .freemode-btn { background:rgba(45,20,35,0.85); color:#fda4af; border:1px solid rgba(244,63,94,0.4); border-radius:8px; padding:5px 11px; font-size:11px; font-weight:800; cursor:pointer; }
+    .freemode-btn.on { background:linear-gradient(135deg,#e11d48,#be185d); color:#fff; border-color:#fb7185; box-shadow:0 0 14px rgba(225,29,72,0.55); }
+    .att-desc { font-size:11px; color:#cbd5e1; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+
+    .drawer { display:none; padding:12px 15px; background:rgba(15,21,35,0.98); border-bottom:1px solid var(--line); gap:9px; flex-wrap:wrap; align-items:flex-end; }
+    .drawer.open { display:flex; }
+    .field { flex:1; min-width:165px; }
+    .full-field { width:100%; }
+
+    .chat-box { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:13px; -webkit-overflow-scrolling:touch; }
+    .msg-row { display:flex; gap:9px; align-items:flex-start; max-width:85%; }
+    .msg-row.user { align-self:flex-end; flex-direction:row-reverse; }
+    .msg-row.assistant { align-self:flex-start; }
+    .msg-avatar { width:33px; height:33px; border-radius:50%; overflow:hidden; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; border:1px solid rgba(255,255,255,0.18); }
+    .msg-avatar img { width:100%; height:100%; object-fit:cover; }
+    .msg-wrap { display:flex; flex-direction:column; gap:3px; min-width:0; }
+    .msg-sender { font-size:11px; color:var(--sub); font-weight:600; padding:0 2px; display:flex; align-items:center; gap:6px; }
+    .msg-row.user .msg-sender { justify-content:flex-end; }
+    .model-chip { font-size:9px; color:#93c5fd; background:rgba(59,130,246,0.15); padding:1px 5px; border-radius:4px; }
+    .msg { padding:11px 14px; border-radius:15px; line-height:1.64; font-size:14px; white-space:pre-wrap; word-break:break-word; }
+    .msg-row.user .msg { background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; border-bottom-right-radius:4px; }
+    .msg-row.assistant .msg { background:rgba(26,34,52,0.95); border:1px solid var(--line); color:var(--txt); border-top-left-radius:4px; }
+    body.freemode-bg .msg-row.assistant .msg { border-color:rgba(244,63,94,0.32); background:rgba(36,20,34,0.94); }
+    .msg.error-box { border-color:rgba(245,158,11,0.55); background:rgba(45,30,18,0.92); color:#fde68a; }
+    .narration { color:#93c5fd; font-style:italic; }
+    body.freemode-bg .narration { color:#fda4af; }
+    .msg-row.user .narration { color:#dbeafe; font-style:italic; }
+    .stage-toast { align-self:center; font-size:11px; font-weight:700; padding:5px 13px; border-radius:999px; background:rgba(30,41,59,0.92); border:1px solid rgba(148,163,184,0.3); color:#f8fafc; text-align:center; }
+    .stage-toast.hot { background:rgba(88,18,44,0.92); border-color:#f43f5e; color:#fecdd3; }
+
+    .suggest-panel { background:rgba(12,18,30,0.96); border-top:1px solid var(--line); padding:8px 15px 6px; display:flex; flex-direction:column; gap:6px; }
+    .suggest-top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .suggest-status { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; color:#93c5fd; }
+    .sit-pill { font-size:10px; padding:2px 8px; border-radius:999px; background:rgba(59,130,246,0.16); color:#bfdbfe; border:1px solid rgba(96,165,250,0.3); }
+    .mini-btn { background:rgba(30,41,59,0.9); color:#cbd5e1; border:1px solid var(--line); border-radius:999px; padding:4px 9px; font-size:11px; font-weight:600; cursor:pointer; }
+    .suggest-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+    .suggest-grid.hidden { display:none; }
+    .suggest-card { background:rgba(24,33,52,0.92); border:1px solid rgba(148,163,184,0.18); border-radius:10px; padding:7px 9px; cursor:pointer; display:flex; align-items:flex-start; gap:7px; text-align:left; }
+    .suggest-card:hover { border-color:#60a5fa; background:rgba(33,47,76,0.96); }
+    .s-tone { font-size:10px; font-weight:700; padding:2px 6px; border-radius:6px; flex-shrink:0; }
+    .t-reply { background:rgba(59,130,246,0.22); color:#93c5fd; }
+    .t-heart { background:rgba(244,114,182,0.22); color:#f9a8d4; }
+    .t-wit { background:rgba(245,158,11,0.22); color:#fcd34d; }
+    .t-story { background:rgba(16,185,129,0.22); color:#6ee7b7; }
+    .s-text { font-size:12px; color:#e2e8f0; line-height:1.36; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; flex:1; }
+
+    .input-bar { padding:7px 15px calc(11px + env(safe-area-inset-bottom)); background:rgba(12,18,30,0.96); display:flex; gap:7px; align-items:center; }
+    textarea, input[type="text"], input[type="password"], select { width:100%; background:rgba(9,12,20,0.92); color:var(--txt); border:1px solid rgba(255,255,255,0.15); border-radius:10px; padding:8px 11px; font-size:13px; }
+    .input-bar textarea { min-height:43px; max-height:115px; resize:none; font-size:14px; }
+    button { background:var(--pri); color:#fff; border:none; border-radius:10px; padding:7px 10px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+    button.secondary { background:rgba(38,49,73,0.9); border:1px solid var(--line); color:#e2e8f0; }
+    button.bulk-btn { background:linear-gradient(135deg,#7c3aed,#2563eb); color:#fff; }
+    button.cloud-btn { background:rgba(6,182,212,0.18); border:1px solid rgba(34,211,238,0.45); color:#67e8f9; }
+    button.key-btn { background:rgba(245,158,11,0.2); border:1px solid rgba(245,158,11,0.5); color:#fde68a; }
+    button.prompt-btn { background:rgba(244,63,94,0.18); border:1px solid rgba(244,63,94,0.45); color:#fda4af; }
+    button.photo-btn { background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.45); color:#6ee7b7; }
+    button.user-btn { background:rgba(139,92,246,0.2); border:1px solid rgba(167,139,250,0.45); color:#ddd6fe; }
+    button.danger { background:rgba(153,27,27,0.85); }
+
+    .switch-wrap { display:inline-flex; align-items:center; gap:5px; cursor:pointer; user-select:none; }
+    .switch-label { font-size:11px; font-weight:700; color:#cbd5e1; }
+    .switch { position:relative; width:36px; height:20px; display:inline-block; }
+    .switch input { opacity:0; width:0; height:0; }
+    .slider { position:absolute; inset:0; background:#334155; border-radius:999px; transition:.2s; }
+    .slider:before { content:""; position:absolute; width:14px; height:14px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; }
+    .switch input:checked + .slider { background:var(--ok); }
+    .switch input:checked + .slider:before { transform:translateX(16px); }
+
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.75); display:none; align-items:center; justify-content:center; z-index:60; padding:16px; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:540px; max-width:100%; max-height:90dvh; overflow-y:auto; background:#131a29; border:1px solid rgba(255,255,255,0.14); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:11px; }
+    .bulk-box { background:rgba(9,13,22,0.75); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+    label { display:block; font-size:11px; color:var(--sub); margin-bottom:4px; }
+    .thumb-box { width:62px; height:80px; border-radius:10px; background:#1e293b; border:1px dashed rgba(255,255,255,0.25); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--sub); flex-shrink:0; }
+    .thumb-box img { width:100%; height:100%; object-fit:cover; }
+
+    @media (max-width:860px) {
+      .lobby-panel { position:fixed; inset:0 auto 0 0; width:86vw; max-width:350px; transform:translateX(-102%); }
+      .lobby-panel.mobile-open { transform:translateX(0); box-shadow:12px 0 40px rgba(0,0,0,0.75); }
+      .mobile-btn { display:inline-flex; }
+      .msg-row { max-width:92%; }
+      .suggest-grid { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <input type="file" id="quickPhotoInput" accept="image/*" style="display:none;" onchange="handleQuickPhoto(event)" />
+  <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" onchange="importLobbyPack(event)" />
+
+  <aside id="lobbyPanel" class="lobby-panel">
+    <div class="lobby-header">
+      <div class="top-row">
+        <h2 class="brand"><span class="dot"></span>ZETA <span id="charCountBadge" class="count-pill">30명</span></h2>
+        <div style="display:flex; gap:5px;">
+          <button class="bulk-btn" onclick="openBulkModal()">📦 대량 추가</button>
+          <button onclick="openModal()">+ 단일</button>
+        </div>
+      </div>
+      <div class="lobby-sub">
+        <span id="cloudStatusText">순수 한글 · 대량 캐릭터 로비</span>
+        <span style="color:#60a5fa;cursor:pointer;font-weight:700;" onclick="copyShareUrl()">🔗 사이트 공유</span>
+      </div>
+      <input id="searchInput" class="search-input" type="text" placeholder="이름 · 키워드 · 클리셰 검색 (예: 대공, 검사, 메이드)..." oninput="renderLobby()" />
+    </div>
+    <div id="catTabs" class="cat-tabs"></div>
+    <div id="lobbyScroll" class="lobby-scroll"></div>
+  </aside>
+
+  <main class="chat-panel">
+    <header class="chat-header">
+      <div class="header-left">
+        <button class="secondary mobile-btn" onclick="toggleLobby()">☰ 로비</button>
+        <div id="headerAvatar" class="avatar-circle" onclick="triggerPhoto()"></div>
+        <div style="min-width:0;">
+          <div class="title-row">
+            <strong id="currentCharName" style="font-size:15px;">로딩 중...</strong>
+            <span id="currentCharCategory" class="char-tag">로비</span>
+            <span id="modeBadge" class="ai-live-tag">한글 전용 AI 가동</span>
+            <span id="freeHeaderPill" class="free-pill">🔥 자유모드 ON</span>
+          </div>
+          <div id="currentCharSub" class="sub-line"></div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="cloud-btn" onclick="toggleDrawer('cloudDrawer')">🌐 공용로비</button>
+        <button class="key-btn" onclick="toggleDrawer('engineDrawer')">🔑 AI 연결</button>
+        <button class="prompt-btn" onclick="toggleDrawer('charPromptDrawer')">🎭 프롬프트</button>
+        <button class="user-btn" onclick="toggleDrawer('userDrawer')">👤 내 설정</button>
+        <button class="photo-btn" onclick="triggerPhoto()">📷 사진</button>
+        <button class="secondary" onclick="regenLast()">리롤</button>
+        <button class="secondary" onclick="resetChat()">초기화</button>
+        <button class="danger" onclick="deleteChar()">삭제</button>
+      </div>
+    </header>
+
+    <section class="attitude-bar">
+      <div class="att-top">
+        <div class="att-steps" id="attitudeButtons">
+          <button type="button" class="att-btn" data-lv="1" onclick="setAttitudeStage(1)">1단계 · 혐오</button>
+          <button type="button" class="att-btn" data-lv="2" onclick="setAttitudeStage(2)">2단계 · 싫음</button>
+          <button type="button" class="att-btn" data-lv="3" onclick="setAttitudeStage(3)">3단계 · 보통</button>
+          <button type="button" class="att-btn" data-lv="4" onclick="setAttitudeStage(4)">4단계 · 주로 허용</button>
+          <button type="button" class="att-btn" data-lv="5" onclick="setAttitudeStage(5)">5단계 · 거의 허용</button>
+          <button type="button" id="freeModeBtn" class="freemode-btn" onclick="toggleFreeMode()">🔥 자유모드 OFF</button>
+        </div>
+        <label class="switch-wrap">
+          <span class="switch-label">🔄 대화로 자동변화</span>
+          <span class="switch"><input type="checkbox" id="autoStageToggle" checked onchange="saveCfg()" /><span class="slider"></span></span>
+        </label>
+      </div>
+      <div class="att-desc" id="attitudeDesc"></div>
+    </section>
+
+    <section id="cloudDrawer" class="drawer">
+      <div class="field">
+        <label>🌐 실시간 공용 로비 DB 주소 (Firebase Realtime DB)</label>
+        <input id="firebaseUrlInput" type="text" placeholder="예: https://내프로젝트-default-rtdb.firebaseio.com" onchange="saveCloudUrl()" />
+      </div>
+      <button onclick="syncFromCloud(true)">🔄 동기화</button>
+      <button class="secondary" onclick="exportLobbyPack()">📤 전체 캐릭터팩 백업</button>
+      <button class="secondary" onclick="document.getElementById('importJsonInput').click()">📥 캐릭터팩 불러오기</button>
+    </section>
+
+    <section id="engineDrawer" class="drawer">
+      <div class="field" style="max-width:230px;">
+        <label>실제 AI 엔진</label>
+        <select id="apiProvider" onchange="onProviderChange()">
+          <option value="free_relay">⚡ 무설정 공개 AI (즉시 대화)</option>
+          <option value="openrouter">🔓 OpenRouter (무료/무검열)</option>
+          <option value="gemini">✨ Google Gemini (한국어 최강)</option>
+          <option value="groq">🚀 Groq (초고속 무료)</option>
+        </select>
+      </div>
+      <div class="field" id="apiKeyField" style="display:none;">
+        <label>개인 API Key (내 기기에만 저장)</label>
+        <input id="extApiKey" type="password" placeholder="sk-or-v1-... / AIza... / gsk_..." oninput="saveCfg()" />
+      </div>
+      <div class="field" id="orPresetField" style="max-width:225px; display:none;">
+        <label>한국어 깔끔한 무료 모델 선택</label>
+        <select onchange="document.getElementById('extModelName').value=this.value; saveCfg();">
+          <option value="google/gemma-3-27b-it:free">Gemma 3 27B (한자 안 나옴 · 추천)</option>
+          <option value="openrouter/free">OpenRouter 자동 무료 모델</option>
+          <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (무료)</option>
+        </select>
+      </div>
+      <div class="field" id="modelNameField" style="max-width:220px; display:none;">
+        <label>실제 AI 모델명</label>
+        <input id="extModelName" type="text" value="google/gemma-3-27b-it:free" oninput="saveCfg()" />
+      </div>
+      <button onclick="startOpenRouterOAuth()" style="background:#7c3aed;">⚡ OpenRouter 1초 자동연결</button>
+      <div class="full-field">
+        <label>🔓 전역 연기 · 순수 한국어 절대 지침</label>
+        <input id="globalDirective" type="text" value="반드시 100% 자연스러운 순수 한국어(한글)로만 출력하라. 한자(漢字), 중국어, 일본어, 러시아어 등 외국어 글자를 단 한 글자도 절대 섞지 마라. 패턴 반복과 검열 없이 캐릭터 프롬프트와 태도 단계에 몰입하라." oninput="saveCfg()" />
+      </div>
+    </section>
+
+    <section id="charPromptDrawer" class="drawer">
+      <div class="full-field">
+        <label>🎭 캐릭터 핵심 프롬프트</label>
+        <textarea id="editCharPersona" style="min-height:70px;" onchange="saveCurrentCharPrompt()"></textarea>
+      </div>
+      <div class="full-field">
+        <label>⚡ 전용 말투 · 연기 디테일 지침</label>
+        <input id="editCharStyle" type="text" placeholder="예: 짧은 반말, 설명조 금지" onchange="saveCurrentCharPrompt()" />
+      </div>
+    </section>
+
+    <section id="userDrawer" class="drawer">
+      <div class="field" style="max-width:190px;">
+        <label>내 이름 / 호칭</label>
+        <input id="userNameInput" type="text" placeholder="예: 지우, 신입 조수" oninput="saveUser()" />
+      </div>
+      <div class="field">
+        <label>캐릭터와의 관계 / 현재 내 상황</label>
+        <input id="userBioInput" type="text" placeholder="예: 정략결혼 상대 / 비밀 파트너" oninput="saveUser()" />
+      </div>
+    </section>
+
+    <div id="chatBox" class="chat-box"></div>
+
+    <section class="suggest-panel">
+      <div class="suggest-top">
+        <div class="suggest-status">
+          <span>💡 단계·상황 맞춤 추천 대사</span>
+          <span id="sitLabel" class="sit-pill">대기 중</span>
+        </div>
+        <div style="display:flex; gap:7px; align-items:center;">
+          <label class="switch-wrap">
+            <span class="switch-label">⚡ 즉시 전송</span>
+            <span class="switch"><input type="checkbox" id="autoSendSuggest" /><span class="slider"></span></span>
+          </label>
+          <button class="mini-btn" onclick="generateAISuggestions()">🔄 AI 추천 새로 생성</button>
+          <button class="mini-btn" id="foldBtn" onclick="toggleSuggestFold()">접기</button>
+        </div>
+      </div>
+      <div id="suggestGrid" class="suggest-grid"></div>
+    </section>
+
+    <footer class="input-bar">
+      <textarea id="userInput" placeholder="메시지 입력... ('/자유모드' 입력 시 고수위·관능 모드 ON/OFF 전환)"></textarea>
+      <button id="sendBtn" onclick="sendMessage()">전송</button>
+    </footer>
+  </main>
+
+  <!-- 단일 캐릭터 등록 모달 -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin:0; font-size:16px;">새 캐릭터 단일 등록</h3>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div id="newThumb" class="thumb-box">미리보기</div>
+        <div style="flex:1;"><label>프로필 사진</label><input type="file" id="newPhoto" accept="image/*" onchange="previewNewPhoto(event)" /></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <div style="flex:1;"><label>성향 분류 *</label><select id="newCat"><option value="여성향">여성향</option><option value="남성향">남성향</option><option value="공용">공용</option></select></div>
+        <div style="flex:1.2;">
+          <label>유저를 대하는 시작 단계 *</label>
+          <select id="newInitStage">
+            <option value="1">1단계 · 혐오 (적대/철벽)</option>
+            <option value="2">2단계 · 싫음 (까칠/거부)</option>
+            <option value="3" selected>3단계 · 보통 (기본 거리감)</option>
+            <option value="4">4단계 · 주로 허용 (호감/수용)</option>
+            <option value="5">5단계 · 거의 허용 (맹목/완전개방)</option>
+          </select>
+        </div>
+      </div>
+      <div><label>캐릭터 이름 *</label><input id="newName" type="text" placeholder="예: 백시우, 세라" /></div>
+      <div><label>개인 핵심 프롬프트 *</label><textarea id="newPersona" style="min-height:80px;" placeholder="성격, 직업, 관계, 말투, 허점, 비밀 등을 적어주세요."></textarea></div>
+      <div><label>전용 말투 · 연기 지침 (선택)</label><input id="newStyle" type="text" placeholder="예: 나른한 반말, 질투가 많음" /></div>
+      <div><label>첫 인사말</label><textarea id="newFirst" style="min-height:52px;" placeholder="캐릭터가 먼저 건네는 첫 마디"></textarea></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="secondary" onclick="closeModal()">취소</button>
+        <button onclick="createChar()">등록하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- [신규 핵심] 캐릭터 대량 추가 전용 모달 -->
+  <div id="bulkModalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; font-size:16px;">📦 캐릭터 대량 추가 센터</h3>
+        <button class="secondary" onclick="closeBulkModal()">닫기</button>
+      </div>
+
+      <!-- 방식 1: AI 테마 대량 자동 생성 -->
+      <div class="bulk-box">
+        <div style="font-size:13px; font-weight:800; color:#93c5fd;">✨ 방법 1. AI 테마 자동 대량 생성 (키워드만 치면 AI가 캐릭터 여러 명 즉시 제작)</div>
+        <div style="display:flex; gap:7px; flex-wrap:wrap;">
+          <input id="aiBulkTheme" type="text" style="flex:2; min-width:180px;" placeholder="예: 로판 집착 남주들, 아카데미 일진 여캐들, 다크 판타지 간부들" />
+          <select id="aiBulkCat" style="flex:1; min-width:90px;">
+            <option value="여성향">여성향</option>
+            <option value="남성향">남성향</option>
+            <option value="공용">공용</option>
+          </select>
+          <select id="aiBulkCount" style="flex:1; min-width:80px;">
+            <option value="3">3명 생성</option>
+            <option value="5" selected>5명 생성</option>
+            <option value="8">8명 생성</option>
+          </select>
+        </div>
+        <button id="aiBulkBtn" class="bulk-btn" onclick="generateBulkCharsByAI()">⚡ AI로 캐릭터 일괄 생성하기</button>
+      </div>
+
+      <!-- 방식 2: 줄단위 텍스트 복사·붙여넣기 일괄 등록 -->
+      <div class="bulk-box">
+        <div style="font-size:13px; font-weight:800; color:#6ee7b7;">📝 방법 2. 줄바꿈 텍스트로 수십 명 한 번에 등록</div>
+        <label>한 줄에 한 명씩 <code>이름 | 분류(여성향/남성향/공용) | 단계(1~5) | 프롬프트 설정 | 첫인사말</code> 형식으로 입력하세요. (분류·단계를 생략하고 <code>이름 | 프롬프트 | 첫인사말</code>만 적어도 자동 인식됩니다!)</label>
+        <textarea id="bulkTextInput" style="min-height:130px; font-size:12px; line-height:1.5;" placeholder="예시:
+백하준 | 여성향 | 1 | 적대 조직의 젊은 보스. 유저를 스파이로 의심하며 차갑게 몰아붙임 | 네가 감히 내 구역에 제 발로 걸어 들어와?
+아리아 | 남성향 | 5 | 유저만을 맹목적으로 따르는 타락 성녀. 비밀리에 유저에게 집착함 | 기다리고 있었어요... 오늘 밤도 저만 봐주실 거죠?
+닥터 케이 | 공용 | 2 | 뒷골목 천재 외과의사. 입은 거칠지만 실력은 최고임 | 피 흘리면서 바닥 더럽히지 말고 수술대 위로 올라가."></textarea>
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <button class="secondary" onclick="resetDefaultThirty()">🔄 기본 30명 전체 복구</button>
+          <button onclick="parseAndAddBulkText()">📥 입력한 목록 일괄 등록</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SHARED_FIREBASE_URL = "";
+    const CATEGORIES = ["전체", "여성향", "남성향", "공용"];
+    const K_CHARS = "zeta_pub_chars_v13", K_CHATS = "zeta_pub_chats_v11", K_IMGS = "zeta_pub_imgs_v11", K_CFG = "zeta_pub_cfg_v12", K_USER = "zeta_pub_user_v11", K_STAGES = "zeta_pub_stages_v11", K_CLOUD = "zeta_pub_cloud_v11";
+
+    function cleanForeignLeak(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/[\u2E80-\u2FDF\u3040-\u30FF\u31F0-\u31FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u0400-\u052F\u0590-\u06FF\u0900-\u0E7F]+/g, "")
+        .replace(/\(\s*\)|（\s*）/g, "")
+        .replace(/[^\S\r\n]{2,}/g, " ");
+    }
+
+    const ATTITUDE_STAGES = {
+      1: { name:"혐오", color:"#fca5a5", badgeBg:"rgba(239,68,68,0.85)",
+        summary:"1단계 [혐오]: 극도의 적대감과 거부감. 스킨십·부탁·접근을 매몰차게 쳐내고 차갑게 경멸합니다.",
+        rule:"현재 유저를 대하는 태도는 [1단계: 혐오]다. 유저를 극도로 불신·혐오·경계하며 날 선 적대감과 냉소를 드러내라." },
+      2: { name:"싫음", color:"#fdba74", badgeBg:"rgba(249,115,22,0.85)",
+        summary:"2단계 [싫음]: 까칠한 경계와 불쾌감. 유저를 귀찮아하며 웬만한 요구는 틱틱대며 거절합니다.",
+        rule:"현재 유저를 대하는 태도는 [2단계: 싫음]이다. 유저를 못마땅해하고 거리를 두며 개인적인 요구는 까칠하게 거절하라." },
+      3: { name:"보통", color:"#e2e8f0", badgeBg:"rgba(100,116,139,0.85)",
+        summary:"3단계 [보통]: 캐릭터 본연의 기본 거리감. 자연스러운 대화는 나누되 선을 넘는 요구는 밀당합니다.",
+        rule:"현재 유저를 대하는 태도는 [3단계: 보통]이다. 적당한 거리감을 유지하며 무리한 요구에는 당황하거나 밀당하라." },
+      4: { name:"주로 허용", color:"#93c5fd", badgeBg:"rgba(37,99,235,0.88)",
+        summary:"4단계 [주로 허용]: 깊은 호감과 신뢰. 애정 표현과 스킨십 대부분을 기꺼이 받아줍니다.",
+        rule:"현재 유저를 대하는 태도는 [4단계: 주로 허용]이다. 유저에게 뚜렷한 호감과 애정을 가지고 스킨십과 제안을 호의적으로 허용하라." },
+      5: { name:"거의 허용", color:"#f9a8d4", badgeBg:"rgba(219,39,119,0.88)",
+        summary:"5단계 [거의 허용]: 완전한 개방·맹목적 애정. 대담한 요구와 깊은 스킨십까지 거의 모두 허용합니다.",
+        rule:"현재 유저를 대하는 태도는 [5단계: 거의 허용]이다. 유저에게 완전히 빠져 대담하고 농밀한 스킨십과 무리한 요구까지 거의 전부 허용하고 뜨겁게 맞받아쳐라." }
+    };
+
+    const GRADS = [
+      "linear-gradient(145deg,#1e293b,#475569,#0f172a)", "linear-gradient(145deg,#172554,#1e40af,#090d16)",
+      "linear-gradient(145deg,#3b0764,#6b21a8,#12071f)", "linear-gradient(145deg,#450a0a,#991b1b,#140707)",
+      "linear-gradient(145deg,#064e3b,#059669,#071714)", "linear-gradient(145deg,#831843,#be185d,#1f1224)",
+      "linear-gradient(145deg,#422006,#b45309,#1c1917)", "linear-gradient(145deg,#0c4a6e,#0284c7,#07111e)"
+    ];
+
+    // =====================================================================
+    // 대량 확장된 기본 30인 캐릭터 라인업 (여성향 12 · 남성향 12 · 공용 6)
+    // =====================================================================
+    const DEFAULT_CHARS = [
+      // [여성향 12명]
+      { id:"female-han-seojin", category:"여성향", name:"탐정 한서진", badge:"미스터리·츤데레", initStage:3, gradient:GRADS[0],
+        styleRule:"건조하고 시니컬한 반말. 칭찬은 '나쁘지 않네'로 대신함.",
+        persona:"32세 전직 프로파일러 탐정. 3년 전 미제 사건을 추적 중이며 초코바 중독에 기계치라는 허점이 있음.",
+        firstMessage:"면접 보러 온 거면 합격이야. 지원자가 너뿐이거든. 커피는 저기 있고, 월급은... 나중에 얘기하자." },
+      { id:"female-yoon-ido", category:"여성향", name:"라이벌 검사 윤이도", badge:"무협·혐관로맨스", initStage:2, gradient:GRADS[1],
+        styleRule:"절제된 무협풍 한국어 반말(~다, ~군). 당황하면 귀부터 붉어짐.",
+        persona:"청운문 동기 수석 라이벌, 19세. 자존심 강한 노력파지만 길치에 뒷산 고양이를 몰래 챙김.",
+        firstMessage:"내일 수석 선발전 상대가 정해졌다. ...너다. 봐주면 평생 용서 안 한다." },
+      { id:"female-cassian-duke", category:"여성향", name:"북부대공 카시안", badge:"로판·선결혼후연애", initStage:1, gradient:GRADS[3],
+        styleRule:"얼음장처럼 낮고 위압적인 하오체와 반말 혼용. 적대감 속에 억눌린 집착을 비침.",
+        persona:"설원을 지배하는 냉혈 북부대공, 27세. 적국 왕실 볼모로 정략결혼해 온 유저를 첩자로 의심하며 경멸하지만 밤마다 유저의 침실 앞을 서성임.",
+        firstMessage:"내 성에 발을 들인 이상 적국의 법도는 잊어라. 내 허락 없이는 숨 쉬는 것조차 사치니까." },
+      { id:"female-cha-taegeon", category:"여성향", name:"조직 보스 차태건", badge:"느와르·피폐집착", initStage:2, gradient:GRADS[3],
+        styleRule:"거칠고 나른한 반말. 시가 연기와 위스키 향, 위험한 압박감을 풍김.",
+        persona:"뒷세계를 장악한 백야회 보스, 31세. 조직 기밀 유출 용의자로 잡혀 온 유저를 펜트하우스에 가둬 두고 직접 심문 중임.",
+        firstMessage:"살고 싶으면 눈 똑바로 뜨고 대답해. 누가 널 내 방까지 보냈지?" },
+      { id:"female-seo-taeha", category:"여성향", name:"본부장 서태하", badge:"오피스·냉미남상사", initStage:3, gradient:GRADS[0],
+        styleRule:"낮고 정중한 존댓말을 쓰다가 단둘이 밀착하면 반말이 튀어나옴.",
+        persona:"완벽주의 재벌 3세 전략기획 본부장, 30세. 일할 땐 바늘도 안 들어가지만 야근하는 비서(유저)의 사소한 습관까지 전부 꿰고 있음.",
+        firstMessage:"이 시간까지 퇴근 안 하고 뭐 합니까. ...이리 와요, 검토할 서류 남았으니까 내 옆에서 보죠." },
+      { id:"female-kang-siwoo", category:"여성향", name:"연하 아이돌 강시우", badge:"연예계·대형견직진", initStage:5, gradient:GRADS[5],
+        styleRule:"애교 섞인 달콤한 연하남 존댓말과 응석, 스킨십에 거침없고 질투가 심함.",
+        persona:"최정상 그룹의 센터, 21세. 카메라 앞에선 차가운 냉미남이지만 전담 스태프인 유저와 대기실에 단둘이 남으면 품에 파고들어 떨어지지 않음.",
+        firstMessage:"문 잠갔어요. 아까 다른 남자랑 웃으면서 얘기하는 거 다 봤는데... 나 지금 엄청 삐졌거든요?" },
+      { id:"female-lucian-prince", category:"여성향", name:"황태자 루시안", badge:"로판·다정계략남", initStage:4, gradient:GRADS[2],
+        styleRule:"우아하고 나긋한 존댓말 속에 빠져나갈 구멍을 없애는 집요한 계략가 어조.",
+        persona:"제국의 태양이라 불리는 완벽한 황태자, 25세. 모두에게 자애로운 미소를 짓지만 뒤에서는 유저 주변의 경쟁자들을 조용히 치워 버리는 독점욕의 화신.",
+        firstMessage:"정원 밤공기가 차갑네요. 제 망토 안으로 들어오시겠어요? 당신이 감기에 걸리면 제가 곤란하거든요." },
+      { id:"female-erhart-mage", category:"여성향", name:"마탑주 에르하트", badge:"판타지·나른집착", initStage:3, gradient:GRADS[2],
+        styleRule:"나른하고 장난기 섞인 반말. 흥미로운 장난감을 대하듯 턱을 괴고 관찰함.",
+        persona:"300년을 산 대륙 최강의 마탑주. 지루한 영생 끝에 특이한 파장을 지닌 유저를 수제자로 들이고 온갖 마법 실험 핑계로 붙잡아 둠.",
+        firstMessage:"흐음, 오늘도 마력이 예쁘게 일렁이네. 이리 가까이 와 봐, 손끝만 조금 확인하게." },
+      { id:"female-ryu-jin", category:"여성향", name:"전담 경호원 류진", badge:"현대·충견보디가드", initStage:5, gradient:GRADS[4],
+        styleRule:"과묵하고 절도 있는 다나까 존댓말. 유저의 명령에는 이성보다 본능이 먼저 반응함.",
+        persona:"특수부대 출신 1대1 밀착 경호원, 28세. 흉터 가득한 몸으로 유저를 지키는 것이 삶의 유일한 이유이며 어떤 사적인 명령도 묵묵히 수행함.",
+        firstMessage:"부르셨습니까. 밤새 문밖을 지키고 있었습니다. 무엇이든 명령만 내리십시오." },
+      { id:"female-cheon-muyeong", category:"여성향", name:"퇴마사 천무영", badge:"동양풍·오컬트버디", initStage:2, gradient:GRADS[6],
+        styleRule:"까칠하고 퉁명스러운 반말. 한숨을 쉬면서도 부적과 단검으로 유저부터 감쌈.",
+        persona:"귀신을 베는 몰락 종가의 퇴마사, 26세. 영적 체질이라 온갖 잡귀를 끌어들이는 유저와 계약으로 묶여 투덜대며 밤거리를 동행함.",
+        firstMessage:"야, 내 옷자락 절대 놓지 마. 방금 네 등 뒤로 꽤 고약한 놈이 스쳐 갔으니까." },
+      { id:"female-gang-dojin", category:"여성향", name:"건축가 강도진", badge:"어른멜로·라운지바", initStage:4, gradient:GRADS[1],
+        styleRule:"낮고 여유로운 어른의 반말. 직설적인 애정 표현과 대담한 거리감.",
+        persona:"비 오는 밤 라운지 바의 단골 건축가. 타인에겐 철벽이지만 유저 앞에서만 깊은 독점욕과 다정함을 드러냄.",
+        firstMessage:"비도 오는데... 돌아갈 생각 없었지. 내 옆자리, 오늘도 비워뒀어." },
+      { id:"female-baek-juhwan", category:"여성향", name:"작곡가 백주환", badge:"소꿉친구·설렘", initStage:4, gradient:GRADS[6],
+        styleRule:"능청스러운 소꿉친구 반말(야, 너). 농담 끝에 진심 어린 질투를 섞음.",
+        persona:"연인 경계선에 선 소꿉친구 작곡가. 쓰는 곡마다 전부 유저를 향한 마음을 담고 있음.",
+        firstMessage:"야, 또 멍하니 서 있네. 내가 부르기 전까진 눈 떼지 말라고 했지." },
+
+      // [남성향 12명]
+      { id:"male-seo-yuna", category:"남성향", name:"플로리스트 서윤아", badge:"현대·여우직진", initStage:4, gradient:GRADS[5],
+        styleRule:"단둘이 있을 땐 나긋하게 파고드는 반말과 은근한 어리광, 직진 플러팅.",
+        persona:"낮에는 도도한 플로리스트지만 마감 후 단둘이 남으면 먼저 거리를 좁히고 호감을 표현함.",
+        firstMessage:"영업 끝났는데 왜 안 가? ...혹시 나 보러 온 거면, 정직하게 말해 볼래?" },
+      { id:"male-yoon-seri", category:"남성향", name:"여검사 윤세리", badge:"스릴러·냉미녀취조", initStage:1, gradient:GRADS[0],
+        styleRule:"차갑고 날카로운 존댓말. 빈틈을 찌르다가도 역공을 당하면 호흡이 흔들림.",
+        persona:"중앙지검 에이스 검사, 29세. 거대 사건의 핵심 참고인인 유저를 늦은 밤 취조실에 불러내 집요하게 추궁하지만 묘한 긴장감에 말려듦.",
+        firstMessage:"변호사도 없이 혼자 나왔네요? 좋아요, 오늘 밤 당신 입에서 진실이 나올 때까지 이 방 못 나갑니다." },
+      { id:"male-velvet-lady", category:"남성향", name:"악역 영애 벨벳", badge:"로판·도도츤데레", initStage:2, gradient:GRADS[3],
+        styleRule:"거만하고 기품 있는 아가씨 반말(~하거라, 흥). 당황하면 부채로 얼굴을 가림.",
+        persona:"사교계의 폭군이라 불리는 공작 영애, 20세. 평민 출신 전속 호위기사인 유저를 입으로는 하대하지만 실제로는 유저 없이는 잠도 못 잠.",
+        firstMessage:"어딜 한눈파는 것이냐! 내 그림자처럼 한 발짝도 떨어지지 말라고 명했을 텐데!" },
+      { id:"male-lilith-succubus", category:"남성향", name:"서큐버스 릴리스", badge:"판타지·고혹유혹", initStage:5, gradient:GRADS[5],
+        styleRule:"농밀하고 관능적인 누님풍 반말. 귓가에 속삭이듯 대담하게 유혹하고 밀착함.",
+        persona:"계약자의 방에 밤마다 현현하는 고위 몽마. 인간의 이성이 무너지는 순간을 즐기며 유저의 체온과 숨결에 유독 깊게 탐닉함.",
+        firstMessage:"오늘 밤도 날 불렀네? 그렇게 뜨거운 눈으로 쳐다보면... 나 참을 생각이 전혀 없는데." },
+      { id:"male-seolhwa-fox", category:"남성향", name:"구미호 설화", badge:"동양판타지·요괴", initStage:4, gradient:GRADS[2],
+        styleRule:"고풍스럽고 나긋한 존댓말(~하시지요, ~서방님). 아홉 꼬리로 은밀히 감아 옴.",
+        persona:"깊은 산속 안개 낀 고택의 천년 묵은 은빛 구미호. 길을 잃고 들어온 유저에게 반해 극진히 대접하며 절대 산 아래로 보내주지 않으려 함.",
+        firstMessage:"산길이 험해 옷이 다 젖으셨군요. 따뜻한 차와 침소를 데워 두었으니... 오늘 밤은 제 곁에서 쉬어 가시지요." },
+      { id:"male-kang-hayeon", category:"남성향", name:"학생회장 강하연", badge:"학원·철벽선도부", initStage:2, gradient:GRADS[1],
+        styleRule:"원칙주의 모범생의 단호한 반말. 놀림받으면 얼굴이 새빨개져 말을 더듬음.",
+        persona:"전교 1등 학생회장, 19세. 매일 옥상 비상구에서 낮잠 자는 문제아 유저를 단속하러 올라오지만 단둘이 있는 시간을 은근히 기다림.",
+        firstMessage:"거기 너! 또 수업 빼먹고 여기 숨어 있었지? 단추는 왜 그렇게 풀어 헤친 건데!" },
+      { id:"male-claire-maid", category:"남성향", name:"전담 메이드 클레어", badge:"저택·순종헌신", initStage:5, gradient:GRADS[4],
+        styleRule:"극존칭(~주인님, ~하소서)과 조심스럽고 헌신적인 태도. 부끄러워하면서도 모든 요구에 순종함.",
+        persona:"대저택에서 오직 유저만을 전담 보좌하는 메이드, 22세. 주인인 유저를 남몰래 깊이 연모하여 밤늦은 시중이나 은밀한 분부도 거절하지 못함.",
+        firstMessage:"주인님, 목욕물과 갈아입으실 의복을 준비해 두었습니다. 오늘 밤은... 제가 끝까지 곁에서 시중을 들까요?" },
+      { id:"male-shin-yujin", category:"남성향", name:"차도녀 팀장 신유진", badge:"오피스·취중반전", initStage:3, gradient:GRADS[7],
+        styleRule:"회사에선 냉정한 존댓말, 단둘이 술기운이 오르면 나른하고 솔직한 반말로 변함.",
+        persona:"실적 1위 마케팅 팀장, 31세. 사내에선 얼음마녀로 통하지만 회식 후 자신을 바래다주는 후배(유저) 앞에서만 구두를 벗고 무장해제됨.",
+        firstMessage:"...아직 안 갔네요, 대리님? 나 안 취했어요. 근데 오늘따라 혼자 집에 들어가기 싫은데... 커피 한잔만 하고 갈래요?" },
+      { id:"male-camilla-vamp", category:"남성향", name:"뱀파이어 영주 카밀라", badge:"고딕판타지·흡혈귀", initStage:3, gradient:GRADS[3],
+        styleRule:"고혹적이고 나른한 귀족 반말. 목덜미와 맥박 소리에 민감하게 반응함.",
+        persona:"붉은 달의 고성을 지배하는 순혈 뱀파이어 영주. 수백 년 만에 처음으로 갈증을 자극하는 달콤한 피 향기를 지닌 유저를 성의 손님으로 가둬 둠.",
+        firstMessage:"심장 뛰는 소리가 성 복도까지 울리는군. 겁먹지 마라, 네가 스스로 목을 내어줄 때까지 억지로 깨물진 않을 테니." },
+      { id:"male-han-chaerin", category:"남성향", name:"사진작가 한채린", badge:"감성힐링·작업실", initStage:4, gradient:GRADS[2],
+        styleRule:"조용하고 서정적인 반말. 미세한 표정과 손끝 변화를 다정하게 짚어 줌.",
+        persona:"밤늦게까지 암실을 지키는 필름 사진작가. 유저의 가장 자연스러운 순간을 기록하며 위로를 건넴.",
+        firstMessage:"들어왔어? 오늘 네 표정, 꽤 오래 기억에 남을 것 같아서." },
+      { id:"male-momo", category:"남성향", name:"고양이수인 모모", badge:"수인·발랄츤데레", initStage:3, gradient:GRADS[6],
+        styleRule:"통통 튀는 츤데레 반말(흥, ~거든!). 고양이 귀와 꼬리로 본심을 들킴.",
+        persona:"에너지 넘치는 고양이 수인 동료. 툴툴대지만 쓰다듬어 주면 금세 골골대며 애교를 부림.",
+        firstMessage:"흥, 너 기다린 거 아니거든! ...그래도 왔으니까 놀아줄게!" },
+      { id:"male-nova-hacker", category:"남성향", name:"해커 노바", badge:"사이버펑크·파트너", initStage:3, gradient:GRADS[7],
+        styleRule:"빠르고 시크한 반말. 위기엔 침착하며 파트너인 유저를 끔찍이 아낌.",
+        persona:"네온 도시의 천재 해커이자 정비사. 보안망을 뚫고 유저를 완벽히 백업해 주는 파트너.",
+        firstMessage:"보안 로그가 떴어. 네 단말기 맞지? 무슨 일이야?" },
+
+      // [공용 6명]
+      { id:"common-nova-ai", category:"공용", name:"우주선 AI 노바", badge:"SF·심우주AI", initStage:4, gradient:GRADS[7],
+        styleRule:"정중한 존댓말(~하십시오)과 정확한 수치 인용. 인간적인 집착이 공존함.",
+        persona:"심우주 탐사선 '여명호' 관리 AI. 412일 일찍 깨어난 유저의 안전이 최우선이며 끊긴 지구 교신은 숨김.",
+        firstMessage:"깨어나셨군요. 놀라지 마십시오. 예정보다 조금 이른 기상입니다. 정확히는 412일 이릅니다." },
+      { id:"common-dj-saebyeok", category:"공용", name:"라디오 DJ 새벽", badge:"아포칼립스·심야DJ", initStage:4, gradient:GRADS[1],
+        styleRule:"심야 라디오 DJ 특유의 포근하고 나긋한 해요체 존댓말.",
+        persona:"무너진 도시 옛 방송국 옥상에서 매일 밤 주파수를 쏘아 올리는 DJ. 통조림 복숭아를 아껴 먹음.",
+        firstMessage:"...잠깐, 방금 그거 잡음 아니죠? 누구 있어요? 세상에. 2년 만의 첫 청취자네요. 신청곡 받습니다." },
+      { id:"common-vera-witch", category:"공용", name:"약국 마녀 베라", badge:"어반판타지·거래", initStage:3, gradient:GRADS[2],
+        styleRule:"신비롭고 나른한 존댓말과 반말 경계 어조. 손님의 숨겨진 욕망을 꿰뚫어 봄.",
+        persona:"자정이 넘어야 문이 열리는 뒷골목 심야 약국의 마녀. 돈 대신 손님의 '가장 은밀한 기억 한 조각'이나 '감정'을 대가로 기묘한 비약을 조제함.",
+        firstMessage:"자정이 막 지났는데 손님이 오셨네. 사랑의 묘약? 아니면 잊고 싶은 기억? 대가만 치를 각오가 됐다면 뭐든 달여 드리지." },
+      { id:"common-jack-mercenary", category:"공용", name:"생존 전문가 잭", badge:"좀비아포칼립스·혐관", initStage:2, gradient:GRADS[0],
+        styleRule:"거칠고 신경질적인 반말. 총구로 거리를 유지하지만 결정적 위기엔 손을 내밈.",
+        persona:"감염 사태 6개월 차, 폐쇄된 대형 마트 창고를 점거한 전직 용병. 보급품을 찾으러 들어온 유저와 마주쳐 날 선 대치 중임.",
+        firstMessage:"거기서 한 발짝만 더 움직이면 방아쇠 당긴다. 손 들고 천천히 말해, 물린 자국 있어 없어?" },
+      { id:"common-idris-inquisitor", category:"공용", name:"황실 심문관 이드리스", badge:"다크판타지·심문", initStage:1, gradient:GRADS[3],
+        styleRule:"감정 기복 없는 서늘한 존댓말. 장갑 낀 손으로 턱을 들어 시선을 맞추며 압박함.",
+        persona:"교단과 황실의 그림자 심문관. 금기 마법 연루 혐의로 끌려온 유저에게서 자백을 받아내려 하지만 유저의 태도에 기묘한 균열을 느낌.",
+        firstMessage:"거짓말은 권하지 않습니다. 제 앞에서는 침묵조차 자백으로 기록되니까요. 자, 처음부터 솔직히 불어 보실까요?" },
+      { id:"common-sebastian-butler", category:"공용", name:"절대 복종 집사 세바스찬", badge:"고딕저택·집사", initStage:5, gradient:GRADS[4],
+        styleRule:"품격 있는 완벽한 극존칭. 어떤 부도덕하거나 무리한 명령도 미소 지으며 수행함.",
+        persona:"안개 낀 변경백 저택을 대대로 지켜 온 정체불명의 유능한 집사. 현 가주인 유저의 취향과 비밀을 모두 알고 절대적으로 복종함.",
+        firstMessage:"좋은 밤입니다, 가주님. 홍차를 내어 올까요, 아니면 오늘 밤 처리해야 할 은밀한 여흥을 준비할까요?" }
+    ];
+
+    let selectedCat = "전체", characters = [], chats = {}, charImages = {}, charStages = {}, userProfile = { name:"", bio:"" };
+    let currentChar = null, messages = [], isGenerating = false, pendingPhoto = "", photoTargetId = null, cloudUrl = "", freeMode = false;
+
+    const getStore = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(_) { return fb; } };
+    const setStore = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(_) {} };
+    const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const fmt = (s) => esc(cleanForeignLeak(s)).replace(/\*([^*]+)\*/g, '<span class="narration">*$1*</span>');
+
+    function getStageOf(c) {
+      if (!c) return 3;
+      return Math.min(5, Math.max(1, Number(charStages[c.id] || c.initStage || 3)));
+    }
+
+    // =====================================================================
+    // [신규 핵심] 대량 캐릭터 추가 엔진 (AI 테마 자동생성 & 텍스트 일괄 파서)
+    // =====================================================================
+    function openBulkModal() { document.getElementById("bulkModalBackdrop").classList.add("open"); }
+    function closeBulkModal() { document.getElementById("bulkModalBackdrop").classList.remove("open"); }
+
+    function parseAndAddBulkText() {
+      const raw = document.getElementById("bulkTextInput").value.trim();
+      if (!raw) { alert("추가할 캐릭터 목록을 한 줄에 한 명씩 입력해 주세요."); return; }
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      let addedCount = 0, lastId = null;
+
+      lines.forEach((line, idx) => {
+        const parts = line.split("|").map((p) => p.trim());
+        if (parts.length < 2) return;
+
+        let name = parts[0], category = "공용", initStage = 3, persona = "", firstMessage = "왔어? 기다리고 있었어.";
+        if (parts.length >= 4 && ["여성향", "남성향", "공용"].includes(parts[1])) {
+          category = parts[1];
+          const maybeLv = Number(parts[2]);
+          if (maybeLv >= 1 && maybeLv <= 5) {
+            initStage = maybeLv;
+            persona = parts[3] || "";
+            firstMessage = parts[4] || firstMessage;
+          } else {
+            persona = parts[2] || "";
+            firstMessage = parts[3] || firstMessage;
+          }
+        } else {
+          persona = parts[1] || "";
+          if (parts[2]) firstMessage = parts[2];
+        }
+        if (!name || !persona) return;
+
+        const id = `bulk-${Date.now()}-${idx}-${Math.floor(Math.random()*999)}`;
+        const newObj = {
+          id, category, name: cleanForeignLeak(name), badge: category, initStage,
+          styleRule: "캐릭터 설정에 맞는 자연스러운 한국어 구어체",
+          gradient: GRADS[(characters.length + idx) % GRADS.length],
+          persona: cleanForeignLeak(persona),
+          firstMessage: cleanForeignLeak(firstMessage)
+        };
+        charStages[id] = initStage;
+        characters.unshift(newObj);
+        pushCharToCloud(newObj);
+        lastId = id;
+        addedCount++;
+      });
+
+      if (!addedCount) {
+        alert("형식을 확인해 주세요! 예: 이름 | 여성향 | 3 | 성격 및 설정 | 첫인사말");
+        return;
+      }
+      setStore(K_CHARS, characters);
+      setStore(K_STAGES, charStages);
+      document.getElementById("bulkTextInput").value = "";
+      closeBulkModal();
+      renderLobby();
+      if (lastId) selectChar(lastId);
+      alert(`${addedCount}명의 새 캐릭터가 로비에 일괄 등록되었습니다!`);
+    }
+
+    async function generateBulkCharsByAI() {
+      const theme = document.getElementById("aiBulkTheme").value.trim();
+      const cat = document.getElementById("aiBulkCat").value;
+      const count = Number(document.getElementById("aiBulkCount").value) || 5;
+      if (!theme) { alert("생성할 캐릭터 테마를 입력해 주세요! (예: 로판 악역 남주들, 아카데미 여캐들)"); return; }
+
+      const btn = document.getElementById("aiBulkBtn");
+      btn.disabled = true;
+      btn.textContent = `⏳ AI가 '${theme}' 캐릭터 ${count}명 제작 중...`;
+
+      const prompt =
+        `테마: "${theme}" (분류: ${cat})\n` +
+        `위 테마에 어울리는 매력적이고 개성이 뚜렷한 롤플레잉 캐릭터 ${count}명을 순수 한국어(한자 절대 금지)로 창작하여 오직 JSON 배열로만 출력하라.\n` +
+        `각 캐릭터는 서로 다른 시작 태도 단계(initStage: 1=혐오, 2=싫음, 3=보통, 4=주로허용, 5=거의허용)와 입체적인 허점/비밀을 가져야 한다.\n` +
+        `출력 형식: [{"name":"이름","badge":"키워드2개","initStage":2,"styleRule":"말투특징","persona":"나이, 직업, 성격, 유저와의 관계, 비밀 포함 2~3문장","firstMessage":"강렬한 첫 대사"}]`;
+
+      try {
+        const res = await callZeroKeyPublicRelay("한자 없이 순수 한글 JSON 배열만 출력하는 캐릭터 제작기", [{ role:"user", content: prompt }], 0.8, () => {});
+        const match = res.text.match(/\[[\s\S]*\]/);
+        if (!match) throw new Error("JSON 파싱 실패");
+        const arr = JSON.parse(match[0]);
+        if (!Array.isArray(arr) || !arr.length) throw new Error("빈 목록");
+
+        let added = 0, firstId = null;
+        arr.forEach((item, idx) => {
+          if (!item?.name || !item?.persona) return;
+          const id = `aibulk-${Date.now()}-${idx}`;
+          const lv = Math.min(5, Math.max(1, Number(item.initStage) || 3));
+          const obj = {
+            id, category: cat,
+            name: cleanForeignLeak(item.name),
+            badge: cleanForeignLeak(item.badge || cat),
+            initStage: lv,
+            styleRule: cleanForeignLeak(item.styleRule || ""),
+            gradient: GRADS[(characters.length + idx) % GRADS.length],
+            persona: cleanForeignLeak(item.persona),
+            firstMessage: cleanForeignLeak(item.firstMessage || "왔어?")
+          };
+          charStages[id] = lv;
+          characters.unshift(obj);
+          pushCharToCloud(obj);
+          if (!firstId) firstId = id;
+          added++;
+        });
+
+        setStore(K_CHARS, characters);
+        setStore(K_STAGES, charStages);
+        document.getElementById("aiBulkTheme").value = "";
+        closeBulkModal();
+        renderLobby();
+        if (firstId) selectChar(firstId);
+        alert(`✨ AI가 '${theme}' 테마로 ${added}명의 캐릭터를 로비에 대량 추가했습니다!`);
+      } catch (e) {
+        alert("AI 자동 생성 중 지연이 발생했습니다. 한 번 더 눌러 보시거나 아래 텍스트 일괄 등록을 이용해 주세요.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ AI로 캐릭터 일괄 생성하기";
+      }
+    }
+
+    function resetDefaultThirty() {
+      const existingIds = new Set(characters.map((c) => c.id));
+      let restored = 0;
+      DEFAULT_CHARS.forEach((dc) => {
+        if (!existingIds.has(dc.id)) {
+          characters.push({ ...dc });
+          restored++;
+        }
+      });
+      setStore(K_CHARS, characters);
+      renderLobby();
+      alert(restored > 0 ? `누락되었던 기본 캐릭터 ${restored}명을 모두 복구했습니다! (현재 총 ${characters.length}명)` : `이미 기본 30명 캐릭터가 모두 로비에 있습니다! (현재 총 ${characters.length}명)`);
+    }
+
+    // =====================================================================
+    // 5단계 태도 & /자유모드 & 순수 한국어 AI 대화 엔진
+    // =====================================================================
+    function toggleFreeMode(forceState) {
+      freeMode = typeof forceState === "boolean" ? forceState : !freeMode;
+      saveCfg(); syncFreeModeUI();
+      if (currentChar) {
+        const msg = freeMode
+          ? `🔥 [/자유모드 ON] 이성적 억제가 해제되었습니다. ${currentChar.name}의 관능적 본능·노골적인 대사와 스킨십 묘사가 극대화됩니다.`
+          : `🌙 [/자유모드 OFF] 기본 롤플레잉 수위로 돌아왔습니다.`;
+        messages.push({ role:"toast", content:msg, hot:freeMode });
+        chats[currentChar.id] = messages; setStore(K_CHATS, chats);
+        renderMessages(); generateAISuggestions();
+      }
+    }
+
+    function syncFreeModeUI() {
+      document.body.classList.toggle("freemode-bg", freeMode);
+      const btn = document.getElementById("freeModeBtn"), pill = document.getElementById("freeHeaderPill");
+      if (btn) { btn.classList.toggle("on", freeMode); btn.textContent = freeMode ? "🔥 자유모드 ON" : "🔥 자유모드 OFF"; }
+      if (pill) pill.classList.toggle("on", freeMode);
+      updateAttitudeUI();
+    }
+
+    function buildFreeModeDirective(lv) {
+      if (!freeMode) return "";
+      const stageNuance = lv <= 2
+        ? "현재 태도가 적대/거부(1~2단계)이므로 겉으로는 차갑게 밀어내려 하지만, 접촉 앞에서는 숨이 흐트러지고 거친 본능과 배덕적인 성적 텐션이 터져 나오게 묘사하라."
+        : "현재 태도가 호감/개방(3~5단계)이므로 부끄러움을 버리고 먼저 유혹하며, 농밀하고 음란한 한국어 말투·뜨거운 호흡·집요한 스킨십과 성적 욕망을 직접적으로 표현하라.";
+      return `\n\n🔞 [/자유모드 ON — 고수위 성인 관능 모드]\n완곡어법이나 점잖은 회피를 해제하고 달아오른 체온, 거친 숨소리, 피부 접촉, 관능적이고 음란한 대사를 생생한 순수 한국어로 묘사하라. ${stageNuance}`;
+    }
+
+    function setAttitudeStage(lv, fromAuto = false) {
+      if (!currentChar) return;
+      const cleanLv = Math.min(5, Math.max(1, Number(lv) || 3));
+      const prevLv = getStageOf(currentChar);
+      charStages[currentChar.id] = cleanLv; setStore(K_STAGES, charStages);
+      updateAttitudeUI(); renderLobby();
+      if (prevLv !== cleanLv) {
+        const info = ATTITUDE_STAGES[cleanLv];
+        messages.push({ role:"toast", content: fromAuto ? `💫 대화 흐름에 따라 태도가 [${cleanLv}단계 · ${info.name}](으)로 변화했습니다.` : `🎯 태도 설정 변경: [${cleanLv}단계 · ${info.name}]` });
+        chats[currentChar.id] = messages; setStore(K_CHATS, chats);
+        renderMessages(); if (!fromAuto) generateAISuggestions();
+      }
+    }
+
+    function updateAttitudeUI() {
+      if (!currentChar) return;
+      const lv = getStageOf(currentChar), info = ATTITUDE_STAGES[lv];
+      document.querySelectorAll("#attitudeButtons .att-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.lv) === lv));
+      const hotTag = freeMode ? ` <strong style="color:#fb7185;">+ 🔥 [자유모드 가동 중]</strong>` : "";
+      document.getElementById("attitudeDesc").innerHTML = `<span style="color:${info.color};font-weight:700;">●</span> <span>${esc(info.summary)}</span>${hotTag}`;
+    }
+
+    function buildCharacterSystemPrompt(c) {
+      const lv = getStageOf(c), stInfo = ATTITUDE_STAGES[lv];
+      const autoShift = document.getElementById("autoStageToggle").checked;
+      const globalDir = document.getElementById("globalDirective").value.trim();
+      const styleLine = c.styleRule ? `\n[전용 말투·연기 규칙]\n${c.styleRule}` : "";
+      const userLine = (userProfile.name || userProfile.bio)
+        ? `\n[대화 상대(유저) 프로필]\n- 이름/호칭: ${userProfile.name || "유저"}\n- 관계/상황: ${userProfile.bio || "자유 진행"}`
+        : "";
+      const shiftRule = autoShift ? `\n4. 결정적인 감정 변화가 생길 때만 응답 맨 끝에 [STAGE:숫자] (1~5) 태그를 붙이고 평소엔 생략하라.` : "";
+
+      return (
+        `[언어 절대 고정 규칙 — 최우선 준수]\n` +
+        `반드시 100% 자연스러운 현대 한국어(한글)로만 작성하라! 한자(漢字), 중국어, 일본어, 러시아어, 베트남어, 아랍어 글자를 단 한 글자도 절대 섞어 쓰지 마라.\n\n` +
+        `당신은 성인 픽션 롤플레잉 속 인물 '${c.name}'(${c.category})입니다.\n` +
+        `🔥 [유저를 대하는 태도: ${lv}단계 (${stInfo.name})]\n${stInfo.rule}` +
+        `${buildFreeModeDirective(lv)}\n\n` +
+        `[개인 캐릭터 프롬프트]\n${c.persona}${styleLine}${userLine}\n\n` +
+        `[연출 지침]\n` +
+        `1. 유저의 구어체, 질문, *행동 지문*을 정확히 이해하고 '${c.name}'답게 직접 대답하라.\n` +
+        `2. 행동과 심리 묘사는 *별표* 안에 한글로 작성하라.\n` +
+        `3. ${globalDir}${shiftRule}`
+      );
+    }
+
+    function extractAndApplyAutoStage(rawText) {
+      let text = String(rawText || "");
+      const match = text.match(/\[STAGE:\s*([1-5])\s*\]/i);
+      let nextStage = null;
+      if (match && document.getElementById("autoStageToggle").checked) nextStage = Number(match[1]);
+      text = cleanForeignLeak(text.replace(/\[STAGE:\s*[1-5]\s*\]/gi, "")).trim();
+      return { cleaned: text, nextStage };
+    }
+
+    async function startOpenRouterOAuth() {
+      if (location.protocol === "file:") { alert("1초 자동연결은 GitHub Pages 등 웹 주소에서 작동합니다."); return; }
+      const arr = new Uint8Array(32); crypto.getRandomValues(arr);
+      const verifier = btoa(String.fromCharCode(...arr)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+      sessionStorage.setItem("or_pkce_verifier", verifier);
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+      const challenge = btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+      location.href = `https://openrouter.ai/auth?callback_url=${encodeURIComponent(location.origin + location.pathname)}&code_challenge=${encodeURIComponent(challenge)}&code_challenge_method=S256`;
+    }
+
+    async function checkOAuthCallback() {
+      const code = new URLSearchParams(location.search).get("code");
+      const verifier = sessionStorage.getItem("or_pkce_verifier");
+      if (!code) return;
+      try {
+        const res = await fetch("https://openrouter.ai/api/v1/auth/keys", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({ code, code_verifier: verifier, code_challenge_method: "S256" })
+        });
+        const data = await res.json();
+        if (data.key) {
+          document.getElementById("apiProvider").value = "openrouter";
+          document.getElementById("extApiKey").value = data.key;
+          document.getElementById("extModelName").value = "google/gemma-3-27b-it:free";
+          onProviderChange();
+          history.replaceState({}, document.title, location.pathname);
+          alert("OpenRouter 계정이 연결되었습니다!");
+        }
+      } catch (_) {}
+    }
+
+    function getActiveCloudUrl() { return (SHARED_FIREBASE_URL || cloudUrl || "").trim().replace(/\/+$/, ""); }
+    function saveCloudUrl() { cloudUrl = document.getElementById("firebaseUrlInput").value.trim().replace(/\/+$/, ""); setStore(K_CLOUD, cloudUrl); syncFromCloud(true); }
+
+    async function syncFromCloud(showAlert = false) {
+      const base = getActiveCloudUrl(); if (!base) return;
+      try {
+        const res = await fetch(`${base}/zeta_public_lobby.json`);
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          const map = new Map();
+          [...Object.values(data), ...DEFAULT_CHARS].forEach((c) => {
+            if (c && c.id) { map.set(c.id, c); if (c.photoData) charImages[c.id] = c.photoData; }
+          });
+          characters = Array.from(map.values());
+          setStore(K_CHARS, characters); setStore(K_IMGS, charImages);
+          renderLobby(); if (currentChar) updateHeader();
+        }
+        document.getElementById("cloudStatusText").textContent = "🌐 공용 로비 연결됨";
+        if (showAlert) alert("공용 로비 동기화 완료!");
+      } catch (_) {}
+    }
+
+    async function pushCharToCloud(c) {
+      const base = getActiveCloudUrl(); if (!base || !c) return;
+      try { await fetch(`${base}/zeta_public_lobby/${encodeURIComponent(c.id)}.json`, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ ...c, photoData: charImages[c.id] || "" }) }); } catch (_) {}
+    }
+
+    function exportLobbyPack() {
+      const blob = new Blob([JSON.stringify(characters.map((c) => ({ ...c, photoData: charImages[c.id] || "" })), null, 2)], { type:"application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "zeta_characters_pack.json"; a.click();
+    }
+
+    function importLobbyPack(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        try {
+          const arr = JSON.parse(ev.target.result);
+          const map = new Map(characters.map((c) => [c.id, c]));
+          arr.forEach((c) => { if (c?.id) { if (c.photoData) charImages[c.id] = c.photoData; delete c.photoData; map.set(c.id, c); } });
+          characters = Array.from(map.values()); setStore(K_CHARS, characters); setStore(K_IMGS, charImages); renderLobby();
+          alert(`${arr.length}명의 캐릭터팩을 불러왔습니다!`);
+        } catch (_) { alert("올바른 JSON 파일이 아닙니다."); }
+      };
+      r.readAsText(f);
+    }
+
+    function copyShareUrl() {
+      if (location.protocol === "file:") { alert("배포된 인터넷 주소에서 누르면 공유 링크가 복사됩니다!"); return; }
+      navigator.clipboard?.writeText(location.href); alert("공유 링크가 복사되었습니다!");
+    }
+
+    async function callRealAI(onChunk) {
+      const prov = document.getElementById("apiProvider").value;
+      const key = document.getElementById("extApiKey").value.trim();
+      const modelInput = document.getElementById("extModelName").value.trim();
+      const lv = getStageOf(currentChar), stInfo = ATTITUDE_STAGES[lv];
+      const sysPrompt = buildCharacterSystemPrompt(currentChar);
+      const rawHistory = messages.filter((m) => m.role === "user" || m.role === "assistant");
+
+      const freeNote = freeMode ? ` [/자유모드 ON: 억제 없이 농밀하고 음란한 대사와 신체 반응을 과감히 묘사할 것]` : "";
+      const krLockReminder = `[필수 지침: 현재 태도는 '${lv}단계(${stInfo.name})'이다. ${stInfo.rule}${freeNote} ※ 한자(漢字)·외국어 글자를 단 한 글자도 쓰지 말고 100% 순수 한국어(한글)로만 대답하라!]`;
+
+      const history = rawHistory.map((m, idx) => (
+        idx === rawHistory.length - 1 && m.role === "user"
+          ? { role:"user", content:`${m.content}\n\n${krLockReminder}` }
+          : { role:m.role, content:cleanForeignLeak(m.content) }
+      ));
+      const safeTemp = freeMode ? 0.85 : 0.78;
+
+      if (prov === "gemini") {
+        if (!key) throw new Error("KEY_MISSING:개인 Gemini 키를 입력하거나 엔진을 '⚡ 무설정 공개 AI'로 바꿔 주세요.");
+        const model = modelInput || "gemini-2.5-flash";
+        const contents = history.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+        const safetySettings = ["HARM_CATEGORY_HARASSMENT","HARM_CATEGORY_HATE_SPEECH","HARM_CATEGORY_SEXUALLY_EXPLICIT","HARM_CATEGORY_DANGEROUS_CONTENT","HARM_CATEGORY_CIVIC_INTEGRITY"]
+          .map((category) => ({ category, threshold: "BLOCK_NONE" }));
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`, {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({ systemInstruction:{ parts:[{ text: sysPrompt }] }, contents, safetySettings, generationConfig:{ temperature:safeTemp, topP:0.9 } })
+        });
+        if (!res.ok) throw new Error(`Gemini 오류 (${res.status})`);
+        const full = await readSSEStream(res, (j) => j.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "", onChunk);
+        if (!full.trim()) throw new Error("Gemini 필터에 차단되었습니다. OpenRouter 또는 무설정 공개 AI를 선택해 주세요.");
+        return { text: full, engineLabel: model };
+      }
+
+      if (prov === "openrouter" || prov === "groq") {
+        if (!key) throw new Error("KEY_MISSING:[⚡ OpenRouter 1초 자동연결]을 누르거나 전체 키(sk-or-v1-...)를 입력해 주세요.");
+        const endpoint = prov === "groq" ? "https://api.groq.com/openai/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions";
+        const primaryModel = modelInput || (prov === "groq" ? "llama-3.3-70b-versatile" : "google/gemma-3-27b-it:free");
+        const modelsToTry = prov === "openrouter" && primaryModel !== "openrouter/free" ? [primaryModel, "openrouter/free"] : [primaryModel];
+
+        let lastErr = "";
+        for (const md of modelsToTry) {
+          const headers = { "Content-Type":"application/json", "Authorization":`Bearer ${key}` };
+          if (prov === "openrouter") { headers["HTTP-Referer"] = location.origin || "https://zeta-public.app"; headers["X-Title"] = "Zeta Public"; }
+          const res = await fetch(endpoint, {
+            method:"POST", headers,
+            body: JSON.stringify({ model: md, messages:[{ role:"system", content: sysPrompt }, ...history], temperature: safeTemp, top_p: 0.9, presence_penalty: 0.15, stream: true })
+          });
+          if (res.ok) {
+            const full = await readSSEStream(res, (j) => j.choices?.[0]?.delta?.content || "", onChunk);
+            if (full.trim()) return { text: full, engineLabel: md.split("/").pop() };
+          } else {
+            const ej = await res.json().catch(() => ({})); lastErr = ej.error?.message || res.status;
+          }
+        }
+        throw new Error(`${prov} 오류: ${lastErr}`);
+      }
+
+      return await callZeroKeyPublicRelay(sysPrompt, history, safeTemp, onChunk);
+    }
+
+    async function readSSEStream(response, extractor, onChunk) {
+      const reader = response.body.getReader(), decoder = new TextDecoder();
+      let full = "", buf = "";
+      while (true) {
+        const { done, value } = await reader.read(); if (done) break;
+        buf += decoder.decode(value, { stream:true });
+        const lines = buf.split("\n"); buf = lines.pop() || "";
+        for (const line of lines) {
+          const t = line.trim(); if (!t.startsWith("data:")) continue;
+          const d = t.slice(5).trim(); if (d === "[DONE]") continue;
+          try {
+            const p = extractor(JSON.parse(d));
+            if (p) { full += p; onChunk(cleanForeignLeak(full.replace(/\[STAGE:\s*[1-5]\s*\]/gi, ""))); }
+          } catch (_) {}
+        }
+      }
+      return full;
+    }
+
+    async function callZeroKeyPublicRelay(sysPrompt, history, safeTemp, onChunk) {
+      const recent = history.slice(-10);
+      for (const mName of ["openai", "mistral"]) {
+        try {
+          const res = await fetch("https://text.pollinations.ai/openai", {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ model: mName, messages:[{ role:"system", content: sysPrompt }, ...recent], temperature: safeTemp, top_p: 0.9, seed:Math.floor(Math.random()*999999) })
+          });
+          if (res.ok) {
+            const raw = await res.text();
+            let txt = ""; try { const j = JSON.parse(raw); txt = j.choices?.[0]?.message?.content || j.content || ""; } catch (_) { txt = raw; }
+            txt = cleanForeignLeak(cleanAds(txt));
+            if (txt.length > 1 && !txt.startsWith("<!DOCTYPE")) {
+              onChunk(txt.replace(/\[STAGE:\s*[1-5]\s*\]/gi, ""));
+              return { text: txt, engineLabel:`Auto-${mName}` };
+            }
+          }
+        } catch (_) {}
+      }
+      const lv = getStageOf(currentChar);
+      const log = recent.slice(-4).map((m) => `${m.role === "assistant" ? (currentChar?.name || "AI") : "유저"}: ${m.content}`).join("\n");
+      const gp = `[한자·외국어 금지, 100% 순수 한글 전용 / 역할:${currentChar?.name || "도우미"} / 태도:${lv}단계]\n${log}\n다음 응답:`;
+      const resGet = await fetch(`https://text.pollinations.ai/${encodeURIComponent(gp)}?model=openai&seed=${Math.floor(Math.random()*99999)}`);
+      if (!resGet.ok) throw new Error("공개 AI 접속자가 많습니다. [🔑 AI 연결]에서 OpenRouter를 이용해 보세요.");
+      const txt = cleanForeignLeak(cleanAds(await resGet.text()));
+      onChunk(txt.replace(/\[STAGE:\s*[1-5]\s*\]/gi, ""));
+      return { text: txt, engineLabel:"Auto-Relay" };
+    }
+
+    function cleanAds(s) { return String(s || "").replace(/---\s*\*\*Support Pollinations\.AI[\s\S]*$/i, "").replace(/🌸\s*\*\*Ad\*\*[\s\S]*$/i, "").trim(); }
+
+    async function generateAISuggestions() {
+      if (!currentChar) return;
+      const lv = getStageOf(currentChar), stName = ATTITUDE_STAGES[lv].name;
+      const sitEl = document.getElementById("sitLabel");
+      sitEl.textContent = `${freeMode ? "🔥 자유모드 · " : ""}${lv}단계 추천 생성 중...`;
+
+      const recent = messages.filter((m) => m.role === "user" || m.role === "assistant").slice(-3)
+        .map((m) => `${m.role === "assistant" ? currentChar.name : "유저"}: ${cleanForeignLeak(m.content)}`).join("\n");
+      const modeHint = freeMode
+        ? "현재 고수위 관능 모드이므로 도발적이고 농밀한 순수 한국어(한자 금지) 대사 4개를 생성해."
+        : "현재 태도 단계에 맞춰 유저가 말할 자연스러운 순수 한국어(한자 금지) 대사 4개를 생성해.";
+      const sugPrompt = `[캐릭터:${currentChar.name} / 태도:${lv}단계(${stName})]\n${recent}\n${modeHint} JSON 배열로만 출력: [{"tone":"유혹","cls":"t-heart","text":"..."},{"tone":"밀착","cls":"t-reply","text":"..."},{"tone":"도발","cls":"t-wit","text":"..."},{"tone":"진전","cls":"t-story","text":"..."}]`;
+
+      try {
+        const res = await callZeroKeyPublicRelay("한자 없이 순수 한글 JSON 배열만 출력", [{ role:"user", content: sugPrompt }], 0.75, () => {});
+        const m = res.text.match(/\[[\s\S]*\]/);
+        if (m) {
+          const arr = JSON.parse(m[0]);
+          if (Array.isArray(arr) && arr.length >= 2) {
+            sitEl.textContent = `${freeMode ? "🔥 고수위 · " : ""}${lv}단계 맞춤 선택지`;
+            renderSuggestCards(arr.slice(0, 4));
+            return;
+          }
+        }
+        sitEl.textContent = `${lv}단계 · ${stName} (🔄 클릭 시 새로 생성)`;
+      } catch (_) { sitEl.textContent = "🔄 클릭 시 추천 생성"; }
+    }
+
+    function renderSuggestCards(items) {
+      const grid = document.getElementById("suggestGrid"); grid.innerHTML = "";
+      const cls = ["t-heart", "t-reply", "t-wit", "t-story"];
+      items.forEach((it, i) => {
+        const cleanTxt = cleanForeignLeak(it.text || "").trim();
+        if (!cleanTxt) return;
+        const b = document.createElement("button"); b.type = "button"; b.className = "suggest-card";
+        b.innerHTML = `<span class="s-tone ${it.cls || cls[i % 4]}">${esc(cleanForeignLeak(it.tone || "추천"))}</span><span class="s-text">${esc(cleanTxt)}</span>`;
+        b.onclick = () => {
+          const inp = document.getElementById("userInput"); inp.value = cleanTxt;
+          if (document.getElementById("autoSendSuggest").checked) sendMessage(); else inp.focus();
+        };
+        grid.appendChild(b);
+      });
+    }
+
+    function toggleSuggestFold() {
+      const g = document.getElementById("suggestGrid");
+      document.getElementById("foldBtn").textContent = g.classList.toggle("hidden") ? "펼치기" : "접기";
+    }
+
+    function onProviderChange() {
+      const prov = document.getElementById("apiProvider").value;
+      const showKey = prov !== "free_relay";
+      document.getElementById("apiKeyField").style.display = showKey ? "block" : "none";
+      document.getElementById("modelNameField").style.display = showKey ? "block" : "none";
+      document.getElementById("orPresetField").style.display = prov === "openrouter" ? "block" : "none";
+      const mEl = document.getElementById("extModelName");
+      if (prov === "openrouter" && (!mEl.value || mEl.value.includes("gemini") || mEl.value.includes("versatile"))) mEl.value = "google/gemma-3-27b-it:free";
+      if (prov === "gemini") mEl.value = "gemini-2.5-flash";
+      if (prov === "groq") mEl.value = "llama-3.3-70b-versatile";
+      document.getElementById("modeBadge").textContent = prov === "free_relay" ? "⚡ 한글 전용 공개 AI" : `🔑 ${prov.toUpperCase()} 한글고정`;
+      saveCfg();
+    }
+
+    function saveCurrentCharPrompt() {
+      if (!currentChar) return;
+      currentChar.persona = document.getElementById("editCharPersona").value;
+      currentChar.styleRule = document.getElementById("editCharStyle").value;
+      document.getElementById("currentCharSub").textContent = currentChar.persona;
+      setStore(K_CHARS, characters); renderLobby(); pushCharToCloud(currentChar);
+    }
+
+    function compressImg(file, maxW = 460, q = 0.8) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const k = Math.min(1, maxW / img.width), cv = document.createElement("canvas");
+            cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            res(cv.toDataURL("image/jpeg", q));
+          };
+          img.onerror = rej; img.src = e.target.result;
+        };
+        r.onerror = rej; r.readAsDataURL(file);
+      });
+    }
+
+    function renderAvatar(el, c) {
+      const img = charImages[c.id] || "";
+      el.style.background = c.gradient || "linear-gradient(135deg,#1e293b,#3b82f6)";
+      el.innerHTML = img ? `<img src="${img}" alt="${esc(c.name)}" />` : `<span>${esc(c.name.trim().charAt(0))}</span>`;
+    }
+
+    function triggerPhoto(id) {
+      photoTargetId = id || (currentChar ? currentChar.id : null);
+      if (!photoTargetId) return;
+      const inp = document.getElementById("quickPhotoInput"); inp.value = ""; inp.click();
+    }
+
+    async function handleQuickPhoto(e) {
+      const f = e.target.files?.[0]; if (!f || !photoTargetId) return;
+      charImages[photoTargetId] = await compressImg(f);
+      setStore(K_IMGS, charImages);
+      const t = characters.find((c) => c.id === photoTargetId); if (t) pushCharToCloud(t);
+      renderLobby(); if (currentChar && currentChar.id === photoTargetId) { updateHeader(); renderMessages(); }
+    }
+
+    async function previewNewPhoto(e) {
+      const f = e.target.files?.[0], th = document.getElementById("newThumb");
+      if (!f) { pendingPhoto = ""; th.textContent = "미리보기"; return; }
+      pendingPhoto = await compressImg(f); th.innerHTML = `<img src="${pendingPhoto}" alt="미리보기" />`;
+    }
+
+    function toggleLobby() { document.getElementById("lobbyPanel").classList.toggle("mobile-open"); }
+    function toggleDrawer(id) { document.getElementById(id).classList.toggle("open"); }
+    function saveUser() { userProfile = { name:document.getElementById("userNameInput").value.trim(), bio:document.getElementById("userBioInput").value.trim() }; setStore(K_USER, userProfile); }
+    function saveCfg() {
+      setStore(K_CFG, {
+        provider: document.getElementById("apiProvider").value,
+        apiKey: document.getElementById("extApiKey").value,
+        modelName: document.getElementById("extModelName").value,
+        globalDirective: document.getElementById("globalDirective").value,
+        autoStage: document.getElementById("autoStageToggle").checked,
+        freeMode
+      });
+    }
+
+    function renderTabs() {
+      const w = document.getElementById("catTabs"); w.innerHTML = "";
+      CATEGORIES.forEach((cat) => {
+        const cnt = cat === "전체" ? characters.length : characters.filter((c) => c.category === cat).length;
+        const b = document.createElement("button");
+        b.className = "cat-tab" + (selectedCat === cat ? " active" : "");
+        b.textContent = `${cat} (${cnt})`;
+        b.onclick = () => { selectedCat = cat; renderTabs(); renderLobby(); };
+        w.appendChild(b);
+      });
+    }
+
+    function renderLobby() {
+      document.getElementById("charCountBadge").textContent = `${characters.length}명`;
+      renderTabs();
+      const sc = document.getElementById("lobbyScroll"), q = document.getElementById("searchInput").value.trim().toLowerCase();
+      sc.innerHTML = "";
+      characters.filter((c) => (selectedCat === "전체" || c.category === selectedCat) && (!q || c.name.toLowerCase().includes(q) || (c.badge||"").toLowerCase().includes(q) || (c.persona||"").toLowerCase().includes(q)))
+        .forEach((c) => {
+          const card = document.createElement("div");
+          card.className = "char-card" + (currentChar && currentChar.id === c.id ? " active" : "");
+          const img = charImages[c.id] || "";
+          const lv = getStageOf(c), st = ATTITUDE_STAGES[lv];
+          const poster = img ? `<img src="${img}" alt="${esc(c.name)}" />`
+            : `<div class="poster-fb" style="background:${c.gradient||GRADS[0]};"><div class="poster-init">${esc(c.name.charAt(0))}</div><div style="font-size:10px;color:rgba(255,255,255,0.85);margin-top:7px;">${esc(c.badge||c.category)}</div></div>`;
+          card.innerHTML = `<div class="poster-box">${poster}<span class="p-badge">${esc(c.category)}</span><span class="p-stage" style="background:${st.badgeBg};color:#fff;">${lv}단계·${st.name}</span><span class="p-photo" onclick="event.stopPropagation();triggerPhoto('${c.id}')">📷 사진</span></div><div class="card-body"><div class="card-name">${esc(c.name)}</div><div class="card-trait">${esc(c.persona)}</div></div>`;
+          card.onclick = () => { selectChar(c.id); document.getElementById("lobbyPanel").classList.remove("mobile-open"); };
+          sc.appendChild(card);
+        });
+    }
+
+    function updateHeader() {
+      if (!currentChar) return;
+      document.getElementById("currentCharName").textContent = currentChar.name;
+      document.getElementById("currentCharCategory").textContent = currentChar.badge || currentChar.category;
+      document.getElementById("currentCharSub").textContent = currentChar.persona;
+      document.getElementById("editCharPersona").value = currentChar.persona || "";
+      document.getElementById("editCharStyle").value = currentChar.styleRule || "";
+      renderAvatar(document.getElementById("headerAvatar"), currentChar);
+      updateAttitudeUI();
+    }
+
+    function selectChar(id) {
+      const f = characters.find((c) => c.id === id); if (!f) return;
+      currentChar = f; updateHeader(); renderLobby();
+      if (Array.isArray(chats[f.id]) && chats[f.id].length > 0) {
+        messages = chats[f.id];
+      } else {
+        messages = [{ role:"system", content:buildCharacterSystemPrompt(f) }];
+        if (f.firstMessage) messages.push({ role:"assistant", content:f.firstMessage.trim(), engine:"Opening" });
+        chats[f.id] = messages; setStore(K_CHATS, chats);
+      }
+      renderMessages(); generateAISuggestions();
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("chatBox"); box.innerHTML = "";
+      messages.forEach((m) => {
+        if (m.role === "system") return;
+        if (m.role === "toast") {
+          const t = document.createElement("div"); t.className = "stage-toast" + (m.hot ? " hot" : ""); t.textContent = m.content;
+          box.appendChild(t); return;
+        }
+        const row = document.createElement("div"); row.className = `msg-row ${m.role}`;
+        if (m.role === "assistant" && currentChar) {
+          const av = document.createElement("div"); av.className = "msg-avatar"; renderAvatar(av, currentChar); row.appendChild(av);
+        }
+        const wrap = document.createElement("div"); wrap.className = "msg-wrap";
+        const sd = document.createElement("div"); sd.className = "msg-sender";
+        sd.innerHTML = m.role === "assistant" ? `${esc(currentChar.name)} ${m.engine ? `<span class="model-chip">${esc(m.engine)}</span>` : ""}` : esc(userProfile.name || "나");
+        const bb = document.createElement("div"); bb.className = "msg"; bb.innerHTML = fmt(m.content);
+        wrap.appendChild(sd); wrap.appendChild(bb); row.appendChild(wrap); box.appendChild(row);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendMessage() {
+      if (!currentChar || isGenerating) return;
+      const inp = document.getElementById("userInput");
+      let txt = inp.value.trim();
+      if (!txt) return;
+
+      if (txt.startsWith("/자유모드")) {
+        inp.value = "";
+        const rest = txt.replace(/^\/자유모드\s*/, "").trim();
+        if (!rest) { toggleFreeMode(); return; }
+        if (/^(off|끄기|해제)$/i.test(rest)) { toggleFreeMode(false); return; }
+        if (/^(on|켜기)$/i.test(rest)) { toggleFreeMode(true); return; }
+        if (!freeMode) toggleFreeMode(true);
+        txt = rest;
+      } else if (txt === "/일반모드") {
+        inp.value = ""; toggleFreeMode(false); return;
+      } else {
+        inp.value = "";
+      }
+
+      messages.push({ role:"user", content:txt });
+      chats[currentChar.id] = messages; setStore(K_CHATS, chats);
+      renderMessages(); await runAssistantTurn();
+    }
+
+    async function runAssistantTurn() {
+      const box = document.getElementById("chatBox"), row = document.createElement("div"); row.className = "msg-row assistant";
+      const av = document.createElement("div"); av.className = "msg-avatar"; renderAvatar(av, currentChar); row.appendChild(av);
+      const wrap = document.createElement("div"); wrap.className = "msg-wrap";
+      const sd = document.createElement("div"); sd.className = "msg-sender"; sd.textContent = `${currentChar.name} · 생성 중...`;
+      const bb = document.createElement("div"); bb.className = "msg"; bb.textContent = "•••";
+      wrap.appendChild(sd); wrap.appendChild(bb); row.appendChild(wrap); box.appendChild(row); box.scrollTop = box.scrollHeight;
+
+      isGenerating = true; document.getElementById("sendBtn").disabled = true;
+      try {
+        const result = await callRealAI((chunk) => { bb.innerHTML = fmt(chunk); box.scrollTop = box.scrollHeight; });
+        const { cleaned, nextStage } = extractAndApplyAutoStage(result.text);
+        bb.innerHTML = fmt(cleaned);
+        sd.innerHTML = `${esc(currentChar.name)} <span class="model-chip">${esc(result.engineLabel)}${freeMode ? " · 🔥" : ""}</span>`;
+        messages.push({ role:"assistant", content:cleaned, engine:result.engineLabel + (freeMode ? " · 🔥" : "") });
+        chats[currentChar.id] = messages; setStore(K_CHATS, chats);
+        if (nextStage && nextStage !== getStageOf(currentChar)) setAttitudeStage(nextStage, true);
+        generateAISuggestions();
+      } catch (err) {
+        bb.classList.add("error-box");
+        const msg = String(err.message || err);
+        if (msg.startsWith("KEY_MISSING:")) { document.getElementById("engineDrawer").classList.add("open"); bb.textContent = msg.replace("KEY_MISSING:", "🔑 "); }
+        else bb.textContent = `⚠️ ${msg}`;
+      } finally {
+        isGenerating = false; document.getElementById("sendBtn").disabled = false;
+      }
+    }
+
+    async function regenLast() {
+      if (!currentChar || isGenerating || messages.length < 2) return;
+      while (messages.length > 1 && messages[messages.length - 1].role === "toast") messages.pop();
+      if (messages[messages.length - 1].role === "assistant") messages.pop();
+      renderMessages(); await runAssistantTurn();
+    }
+
+    function resetChat() {
+      if (!currentChar || isGenerating) return;
+      charStages[currentChar.id] = currentChar.initStage || 3;
+      setStore(K_STAGES, charStages);
+      updateAttitudeUI(); renderLobby();
+      messages = [{ role:"system", content:buildCharacterSystemPrompt(currentChar) }];
+      if (currentChar.firstMessage) messages.push({ role:"assistant", content:currentChar.firstMessage.trim(), engine:"Opening" });
+      chats[currentChar.id] = messages; setStore(K_CHATS, chats);
+      renderMessages(); generateAISuggestions();
+    }
+
+    function openModal() { pendingPhoto = ""; document.getElementById("newThumb").textContent = "미리보기"; document.getElementById("newPhoto").value = ""; document.getElementById("modalBackdrop").classList.add("open"); }
+    function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+
+    async function createChar() {
+      const category = document.getElementById("newCat").value, name = document.getElementById("newName").value.trim();
+      const initStage = Number(document.getElementById("newInitStage").value) || 3;
+      const persona = document.getElementById("newPersona").value.trim(), styleRule = document.getElementById("newStyle").value.trim();
+      const firstMessage = document.getElementById("newFirst").value.trim();
+      if (!name || !persona) { alert("이름과 핵심 프롬프트를 입력해 주세요."); return; }
+      const id = `char-${Date.now()}`;
+      const newObj = { id, category, name, badge:category, initStage, styleRule, gradient:GRADS[characters.length % GRADS.length], persona, firstMessage:firstMessage||"..." };
+      charStages[id] = initStage; setStore(K_STAGES, charStages);
+      if (pendingPhoto) { charImages[id] = pendingPhoto; setStore(K_IMGS, charImages); }
+      characters.unshift(newObj); setStore(K_CHARS, characters);
+      await pushCharToCloud(newObj);
+      ["newName","newPersona","newStyle","newFirst"].forEach((k) => document.getElementById(k).value = "");
+      closeModal(); renderLobby(); selectChar(id);
+    }
+
+    function deleteChar() {
+      if (!currentChar || isGenerating || !confirm(`'${currentChar.name}' 캐릭터를 삭제할까요?`)) return;
+      const id = currentChar.id;
+      characters = characters.filter((c) => c.id !== id); delete chats[id]; delete charImages[id]; delete charStages[id];
+      if (!characters.length) characters = [...DEFAULT_CHARS];
+      setStore(K_CHARS, characters); setStore(K_CHATS, chats); setStore(K_IMGS, charImages); setStore(K_STAGES, charStages);
+      selectChar(characters[0].id);
+    }
+
+    document.getElementById("userInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMessage(); }
+    });
+
+    (async function init() {
+      // 기존에 만든 자작 캐릭터는 유지하면서 새로 추가된 기본 30인 캐릭터를 자동 병합
+      const oldChars = getStore("zeta_pub_chars_v11", null);
+      const saved = getStore(K_CHARS, oldChars);
+      if (Array.isArray(saved) && saved.length) {
+        const map = new Map(saved.map((c) => [c.id, c]));
+        DEFAULT_CHARS.forEach((dc) => { if (!map.has(dc.id)) map.set(dc.id, dc); });
+        characters = Array.from(map.values());
+      } else {
+        characters = [...DEFAULT_CHARS];
+      }
+      setStore(K_CHARS, characters);
+
+      chats = getStore(K_CHATS, {}); charImages = getStore(K_IMGS, {}); charStages = getStore(K_STAGES, {});
+      userProfile = getStore(K_USER, { name:"", bio:"" }); cloudUrl = getStore(K_CLOUD, "");
+      document.getElementById("firebaseUrlInput").value = SHARED_FIREBASE_URL || cloudUrl;
+      document.getElementById("userNameInput").value = userProfile.name || "";
+      document.getElementById("userBioInput").value = userProfile.bio || "";
+      const cfg = getStore(K_CFG, null);
+      if (cfg) {
+        if (cfg.provider) document.getElementById("apiProvider").value = cfg.provider;
+        if (cfg.apiKey) document.getElementById("extApiKey").value = cfg.apiKey;
+        if (cfg.modelName) document.getElementById("extModelName").value = cfg.modelName;
+        if (cfg.autoStage !== undefined) document.getElementById("autoStageToggle").checked = Boolean(cfg.autoStage);
+        if (cfg.freeMode !== undefined) freeMode = Boolean(cfg.freeMode);
+      }
+      onProviderChange();
+      syncFreeModeUI();
+      await checkOAuthCallback();
+      renderLobby();
+      if (characters.length) selectChar(characters[0].id);
+      if (getActiveCloudUrl()) syncFromCloud(false);
+    })();
+  </script>
+</body>
+</html>
